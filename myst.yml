@@ -441,6 +441,10 @@ project:
       - file: content/parallel-tlp-vi/cache-coherence.md
       - file: content/parallel-tlp-vi/locks-amos.md
       - file: content/parallel-tlp-vi/summary.md
+    - title: L35 Shared Memory, Cache Coherency (VI)
+      children:
+      - file: content/parallel-iv-mimd-vi/parallel-III-shared-mem.md
+      - file: content/parallel-iv-mimd-vi/parallel-III-cache.md
   - title: L35-L36 Virtual Memory
     children:
     - title: 'L35: Intro to Virtual Memory'
