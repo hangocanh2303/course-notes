@@ -4,7 +4,7 @@ title: Tổng Kết
 
 ## Và Kết Luận$ \dots $
 
-## Tài Liệu Đọc Giáo Trình
+## Đọc Giáo Trình
 
 P\&H 1.7, 1.8, 2.11, 4.10, 4.11, 5.10, 6.1-6.3, 6.5, 6.7
 
@@ -21,7 +21,7 @@ Kiểm tra kiến thức của bạn!
 :::
 
 :::{solution #parallel-01-sol-vi .dropdown} parallel-01-vi
-**Sai.** Bạn có một bản sao. Tôi thực hiện ghi (through, đến bộ nhớ). Làm sao bạn được cập nhật khi bạn thực hiện đọc?
+**Sai.** Bạn có một bản sao. Tôi thực hiện ghi (through, đến bộ nhớ). Làm thế nào bạn được cập nhật khi bạn thực hiện đọc?
 :::
 
 :::{exercise #parallel-02-vi}
@@ -29,7 +29,7 @@ Kiểm tra kiến thức của bạn!
 :::
 
 :::{solution #parallel-02-sol-vi .dropdown} parallel-02-vi
-**Sai.** Đó là mục đích của các protocol này, để biết liệu các bộ xử lý khác có bản sao và liệu tôi chỉ cần thực hiện store hay làm công việc khác.
+**Sai.** Đó là điểm của các protocol này, để biết liệu những người khác có bản sao và liệu tôi chỉ cần thực hiện store hay làm công việc khác.
 :::
 
 :::{exercise #parallel-03-vi}
@@ -37,7 +37,7 @@ Kiểm tra kiến thức của bạn!
 :::
 
 :::{solution #parallel-03-sol-vi .dropdown} parallel-03-vi
-**Sai.** Điều gì nếu tất cả đều đang đọc? Điều đó sẽ không hiệu quả.
+**Sai.** Nếu tất cả họ đều đang đọc thì sao? Điều đó sẽ không hiệu quả.
 :::
 
 ### Bài Tập Ngắn
