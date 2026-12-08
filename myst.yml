@@ -441,7 +441,7 @@ project:
       - file: content/parallel-tlp-vi/cache-coherence.md
       - file: content/parallel-tlp-vi/locks-amos.md
       - file: content/parallel-tlp-vi/summary.md
-    - title: L35 Shared Memory, Cache Coherency (VI)
+    - title: L32-L34 Shared Memory, Cache Coherency (VI) - Bổ sung
       children:
       - file: content/parallel-iv-mimd-vi/parallel-III-shared-mem.md
       - file: content/parallel-iv-mimd-vi/parallel-III-cache.md
