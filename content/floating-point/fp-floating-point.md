@@ -1,5 +1,5 @@
 ---
-title: "Normalized Numbers"
+title: "3.2 Normalized Numbers"
 ---
 
 (sec-fp)=
@@ -167,7 +167,7 @@ This assumption for normalized numbers helps IEEE 754 single-precision pack more
 
 ## Use a Floating Point Converter
 
-Check out [this web app](https://www.h-schmidt.net/FloatConverter/IEEE754.html) for a simple converter between decimal numbers and their IEEE 754 single-precision floating point format.
+Check out [our interactive converter](../../tools/ieee754-converter.md) for converting between decimal numbers and their IEEE 754 single- or double-precision floating point format.
 
 
 (sec-double)=

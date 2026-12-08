@@ -1,5 +1,5 @@
 ---
-title: "Summary"
+title: "3.6 Summary"
 ---
 
 ## And in Conclusion$\dots$
@@ -40,7 +40,7 @@ P&H 3.5, 3.9
 
 ## Additional References
 
-* [IEEE 754 Simulator](https://www.h-schmidt.net/FloatConverter/IEEE754.html)
+* [IEEE 754 Converter](../../tools/ieee754-converter.md)
 
 ## Exercises
 Check your knowledge!
