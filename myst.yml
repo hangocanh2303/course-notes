@@ -408,6 +408,13 @@ project:
       - file: content/parallel-dlp/dgemm-simd.md
       - file: content/parallel-dlp/intrinsics.md
       - file: content/parallel-dlp/summary.md
+    - title: L31 Flynn's Taxonomy, SIMD (VI)
+      children:
+      - file: content/parallel-dlp-vi/index.md
+      - file: content/parallel-dlp-vi/simd.md
+      - file: content/parallel-dlp-vi/dgemm-simd.md
+      - file: content/parallel-dlp-vi/intrinsics.md
+      - file: content/parallel-dlp-vi/summary.md
     - title: L32 MIMD, Thread-Level Parallelism
       children:
       - file: content/parallel-tlp/index.md
