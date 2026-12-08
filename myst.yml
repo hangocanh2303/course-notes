@@ -394,6 +394,13 @@ project:
       - file: content/parallel-performance/dgemm.md
       - file: content/parallel-performance/dgemm-sisd.md
       - file: content/parallel-performance/summary.md
+    - title: L30 Amdahl's Law (VI)
+      children:
+      - file: content/parallel-performance-vi/index.md
+      - file: content/parallel-performance-vi/optimization-gcc.md
+      - file: content/parallel-performance-vi/dgemm.md
+      - file: content/parallel-performance-vi/dgemm-sisd.md
+      - file: content/parallel-performance-vi/summary.md
     - title: L31 Flynn's Taxonomy, SIMD
       children:
       - file: content/parallel-dlp/index.md
