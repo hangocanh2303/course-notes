@@ -452,12 +452,23 @@ project:
       - file: content/vm/index.md
       - file: content/vm/address-translation.md
       - file: content/vm/memory-manager.md
+    - title: 'L35: Intro to Virtual Memory (VI)'
+      children:
+      - file: content/vm-vi/index.md
+      - file: content/vm-vi/address-translation.md
+      - file: content/vm-vi/memory-manager.md
     - title: 'L36: The TLB, Full Memory Hierarchy'
       children:
       - file: content/vm/page-table.md
       - file: content/vm/tlb.md
       - file: content/vm/memory-hierarchy-full.md
       - file: content/vm/summary.md
+    - title: 'L36: The TLB, Full Memory Hierarchy (VI)'
+      children:
+      - file: content/vm-vi/page-table.md
+      - file: content/vm-vi/tlb.md
+      - file: content/vm-vi/memory-hierarchy-full.md
+      - file: content/vm-vi/summary.md
   - file: content/misc/iec-prefixes.md
   - file: content/misc/rv32i-green-card.md
   - file: content/reference.md
