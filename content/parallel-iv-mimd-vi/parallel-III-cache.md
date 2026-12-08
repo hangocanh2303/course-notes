@@ -1,25 +1,21 @@
 ---
-title: "Cache Coherency"
+title: Cache Coherency
 subtitle: TODO
 ---
 
 ## Mục tiêu Học tập
 
-* TODO
-* TODO
+- TODO
+- TODO
 
-::::{note} 🎥 Video Bài giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/tf3rSHDsevM
-:width: 100%
-:title: "[CS61C FA20] Lecture 35.3 - Thread-Level Parallelism III: Cache Coherency"
+::::{note .dropdown} 🎥 Video Bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 35.3 - Thread-Level Parallelism III: Cache Coherency\""} https://www.youtube.com/embed/tf3rSHDsevM
 :::
-
 ::::
 
 ## Hình minh họa
 
+<!-- TODO: Images below are missing from source repo
 :::{figure} images/multiprocessor-cache.png
 :label: fig-mp-cache-vi
 :width: 65%
@@ -43,11 +39,8 @@ Luồng read/write của các cache incoherent giữa hai bộ xử lý.
 
 Kết quả read/write với cache incoherence.
 :::
+-->
 
-:::{figure} images/moesi.png
-:label: fig-moesi-vi
-:width: 90%
-:alt: "Sơ đồ message-flow cho giao thức MOESI hiển thị các trạng thái cache line Modified, Owned, Exclusive, Shared, và Invalid, với các transition được gắn nhãn cho read miss, write hit, invalidation, và write-back giữa các bộ xử lý và bộ nhớ."
-
+:::{figure #fig-moesi-vi width="90%" alt="\"Sơ đồ message-flow cho giao thức MOESI hiển thị các trạng thái cache line Modified, Owned, Exclusive, Shared, và Invalid, với các transition được gắn nhãn cho read miss, write hit, invalidation, và write-back giữa các bộ xử lý và bộ nhớ.\""} images/moesi.png
 Giao thức MOESI Cache.
 :::
