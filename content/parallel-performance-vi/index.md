@@ -87,7 +87,7 @@ Vì parallelism chỉ là một dạng tối ưu hóa, mức cải thiện _nh�
 Giả sử ta có 128 processor có thể tăng tốc phần song song của bất kỳ chương trình nào lên 128 lần.
 Nếu muốn chương trình đạt **speedup 10 lần** từ kiến trúc song song này, phần tuần tự S có thể chiếm tối đa bao nhiêu phần trăm?
 
-:::{figure #fig-amdahl-ex02-vi width="90%" alt="\"Phương trình Amdahl's Law với phần serial và phần parallel. Phần tuần tự là $s = (1 - \text{frac}_{\text{opt}})$.\""} images/amdahl-ex02.png
+:::{figure #fig-amdahl-ex02-vi width="90%" alt="\"Phương trình Amdahl's Law với phần serial và phần parallel. Phần tuần tự là s = (1 - frac_opt).\""} images/amdahl-ex02.png
 Phần tuần tự của chương trình là $ s = (1 - \text{frac}_{\text{opt}}) $.
 :::
 
