@@ -1,189 +1,151 @@
 ---
-title: "Định luật Amdahl"
+title: Định luật Amdahl
 ---
 
 (sec-amdahls-law-vi)=
 ## Mục tiêu học tập
 
-* Sử dụng Amdahl's Law để định lượng speedup cho thời gian thực thi chương trình, với một tối ưu hóa cụ thể.
-* Sử dụng Amdahl's Law để giải thích các giới hạn của song song hóa vô hạn và nút thắt cổ chai vốn có của các thành phần không thể song song hóa.
+- Áp dụng Định luật Amdahl để tính toán mức tăng tốc (speedup) khi tối ưu hóa một phần chương trình.
+- Giải thích giới hạn của việc song song hóa và hiểu tại sao phần tuần tự là nút thắt cổ chai không thể vượt qua.
 
-::::{note} 🎥 Video bài giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/QS9b7UDSXr4
-:width: 100%
-:title: "[CS61C FA20] Lecture 36.1 - Amdahl's Law"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 36.1 - Amdahl's Law\""} https://www.youtube.com/embed/QS9b7UDSXr4
 :::
-
 ::::
 
 ## Tại sao cần song song hóa?
 
-Để tạo ra một máy tính tốt hơn và chạy ứng dụng nhanh hơn, chúng ta đã dành phần lớn thời gian để hiểu các nguyên tắc đằng sau việc xây dựng máy tính tốt hơn. Chúng ta đã thấy pipelining là một cách để tăng hiệu năng bằng cách xử lý nhiều instruction cùng lúc trong pipeline.
+Để tạo ra máy tính nhanh hơn, chúng ta đã dành phần lớn thời gian tìm hiểu các nguyên lý đằng sau việc xây dựng bộ xử lý hiệu quả. Pipelining là một cách tăng hiệu năng bằng cách xử lý nhiều instruction đồng thời trong pipeline.
 
-Pipelining là cách chính mà người ta cố gắng tăng hiệu năng bộ xử lý từ những năm 90 đến đầu những năm 2000, nơi chúng ta tiếp tục xây dựng các pipeline sâu hơn và đồng thời sử dụng điều đó để tăng tần số clock. Tuy nhiên, mỗi khi thế hệ bộ xử lý mới ra mắt, yêu cầu về năng lượng tiếp tục tăng vọt—thực sự không bền vững (@fig-power-density-pred-vi). Cuối cùng, Moore's Law cũng dần thoái trào.
+Từ những năm 90 đến đầu những năm 2000, pipelining là phương pháp chính để tăng hiệu năng bộ xử lý. Các nhà thiết kế liên tục xây dựng pipeline sâu hơn và tăng tần số clock. Tuy nhiên, mỗi thế hệ bộ xử lý mới lại đòi hỏi năng lượng ngày càng cao — điều này không bền vững (@fig-power-density-pred-vi). Cuối cùng, Định luật Moore cũng dần chậm lại.
 
-:::{figure} images/power-density-prediction.png
-:label: fig-power-density-pred-vi
-:width: 80%
-:alt: "Biểu đồ dự đoán mật độ công suất theo thời gian từ phân tích thời kỳ multicore từ 1970 đến 2010. Biểu đồ bao gồm các so sánh với các tham chiếu nhiệt khác, bao gồm bếp điện, lò phản ứng hạt nhân, và bề mặt mặt trời."
-
+:::{figure #fig-power-density-pred-vi width="80%" alt="\"Biểu đồ dự đoán mật độ công suất theo thời gian từ 1970 đến 2010. Biểu đồ so sánh với các nguồn nhiệt khác: bếp điện, lò phản ứng hạt nhân, và bề mặt Mặt Trời.\""} images/power-density-prediction.png
 Biểu đồ dự đoán mật độ công suất. Nguồn: S. Borkar, Intel, khoảng năm 2000.
 :::
 
 :::{embed} #fig-great-idea-2
 :::
 
-Để duy trì trong giới hạn công suất hợp lý, người ta đã khám phá việc sử dụng **parallelism trong phần mềm và phần cứng.** Ngày nay, hầu hết các chương trình hiệu năng cao đều khai thác parallelism theo cách nào đó.
+Để duy trì mức tiêu thụ năng lượng hợp lý, người ta chuyển sang khai thác **parallelism (tính song song) trong cả phần mềm lẫn phần cứng.** Ngày nay, hầu hết các chương trình hiệu năng cao đều tận dụng parallelism theo cách nào đó.
 
-:::{warning} Định luật "đau lòng" của Amdahl
+:::{warning} Định luật "phũ phàng" của Amdahl
+Trước khi tiếp tục, cần lưu ý rằng **chương trình song song** _khó phát triển hơn nhiều_ so với chương trình tuần tự. Chương trình tuần tự đơn giản và dễ viết hơn, nên chúng ta _phải_ đạt được hiệu năng tốt hơn hoặc tiết kiệm năng lượng hơn thì việc theo đuổi giải pháp song song mới có ý nghĩa.
 
-Trước khi tiếp tục, chúng ta lưu ý rằng **các chương trình xử lý song song** đã _khó phát triển hơn nhiều_ so với các chương trình tuần tự. **Các chương trình tuần tự** đơn giản và dễ phát triển hơn, vì vậy chúng ta _phải_ đạt được hiệu năng tốt hơn hoặc hiệu quả năng lượng tốt hơn từ việc theo đuổi giải pháp song song.
-
-Trong phần này, chúng ta giới thiệu định luật "đau lòng" của Amdahl - một lần nữa đánh giá thời gian thực thi chương trình—lần này là _cải thiện_ thời gian thực thi với một tối ưu hóa (tức là "cải tiến" hoặc "nâng cao" chương trình).
+Trong phần này, chúng ta giới thiệu Định luật Amdahl — một công cụ để đánh giá mức cải thiện thời gian chạy khi áp dụng một tối ưu hóa cụ thể.
 :::
 
 ## Định luật Amdahl
 
-Một cạm bẫy phổ biến khi các lập trình viên lần đầu bắt đầu theo đuổi hiệu năng (P&H 1.11):
+Một cạm bẫy phổ biến khi các lập trình viên mới bắt đầu tối ưu hóa hiệu năng (P\&H 1.11):
 
-> Cạm bẫy: Kỳ vọng rằng việc cải thiện một khía cạnh của máy tính sẽ tăng hiệu năng tổng thể theo tỷ lệ với mức độ cải thiện.
+> Cạm bẫy: Kỳ vọng rằng việc cải thiện một khía cạnh của máy tính sẽ tăng hiệu năng tổng thể theo tỷ lệ tương ứng.
 
-Điều này nhắc nhở chúng ta rằng cơ hội cải thiện bị ảnh hưởng bởi _phần thời gian_ mà sự kiện được cải thiện tiêu tốn.
+Điều này nhắc nhở chúng ta rằng mức độ cải thiện phụ thuộc vào _tỷ lệ thời gian_ mà phần được cải thiện chiếm trong toàn bộ chương trình.
 
-**Amdahl's Law** là Phương trình @eq-amdahl-01-vi đơn giản sau:
+**Định luật Amdahl** được biểu diễn bằng Phương trình @eq-amdahl-01-vi:
 
-```{math}
-:label: eq-amdahl-01-vi
-:enumerated: true
+```{math #eq-amdahl-01-vi enumerated=true}
 
-\text{Thời gian thực thi với cải tiến} = \frac{\text{Thời gian thực thi bị ảnh hưởng bởi cải tiến}}{\text{Mức độ cải tiến}} + \text{Thời gian thực thi không bị ảnh hưởng}
+\text{Thời gian chạy sau cải tiến} = \frac{\text{Thời gian của phần được cải tiến}}{\text{Hệ số cải tiến}} + \text{Thời gian của phần không đổi}
 ```
 
-Chúng ta viết lại Amdahl's Law thành Phương trình @eq-amdahl-02-vi để nắm bắt **speedup** của một cải tiến, nâng cao, hoặc tối ưu hóa chương trình:
+Chúng ta viết lại để tính **speedup** (mức tăng tốc) của một cải tiến:
 
-```{math}
-:label: eq-amdahl-02-vi
-:enumerated: true
+```{math #eq-amdahl-02-vi enumerated=true}
 
-\text{Speedup với nâng cao} &= \frac{\text{Thời gian thực thi trước nâng cao}}{\text{Thời gian thực thi sau nâng cao}} \\
+\text{Speedup} &= \frac{\text{Thời gian chạy trước cải tiến}}{\text{Thời gian chạy sau cải tiến}} \\
 ```
 
-Cuối cùng, chúng ta viết lại theo tỷ lệ của chương trình được tối ưu/bị ảnh hưởng bởi cải tiến $\text{frac}_{\text{optimized}}$ và hệ số speedup cho thành phần này của chương trình $\text{factor}_{\text{improvement}}$ để tạo ra Phương trình @eq-amdahl-03-vi:
+Cuối cùng, nếu gọi $ \text{frac}_{\text{opt}} $ là tỷ lệ phần được tối ưu và $ \text{factor}_{\text{imp}} $ là hệ số tăng tốc cho phần đó, ta có Phương trình @eq-amdahl-03-vi:
 
-```{math}
-:label: eq-amdahl-03-vi
-:enumerated: true
+```{math #eq-amdahl-03-vi enumerated=true}
 
-\text{Speedup với nâng cao} &= \dfrac{1}{\left(1 - \text{frac}_{\text{optimized}}\right) + \dfrac{\text{frac}_{\text{optimized}}}{\text{factor}_{\text{improvement}}}}
+\text{Speedup} &= \dfrac{1}{\left(1 - \text{frac}_{\text{opt}}\right) + \dfrac{\text{frac}_{\text{opt}}}{\text{factor}_{\text{imp}}}}
 ```
 
-Amdahl's Law cho chúng ta biết rằng cải thiện tổng thể về thời gian thực thi chương trình không phải là tuyến tính.
+Định luật Amdahl cho thấy mức cải thiện tổng thể về thời gian chạy **không tuyến tính** với mức cải thiện của từng phần.
 
-## Ví dụ về Amdahl's Law
+## Ví dụ về Định luật Amdahl
 
-Thời gian thực thi của một phần ba chương trình có thể được tăng tốc theo hệ số 2, nhờ một cải tiến nào đó (ví dụ: multithreading và multicore).
+Giả sử 1/3 thời gian chạy của một chương trình có thể được tăng tốc gấp 2 lần nhờ một cải tiến nào đó (ví dụ: multithreading và multicore).
 
-:::{figure} images/amdahl-ex01.png
-:label: fig-amdahl-ex01-vi
-:width: 90%
-:alt: "Hai hình chữ nhật so sánh thời gian thực thi chương trình có và không có cải tiến sử dụng Amdahl's Law. Trong hình chữ nhật trên, một phần ba của chương trình gốc được đánh dấu là phần có thể được tối ưu hóa với lập trình song song. Trong hình chữ nhật dưới, phần đó được hiển thị với speedup gấp đôi, dẫn đến tổng thời gian thực thi ngắn hơn."
-
-Thời gian thực thi của một phần ba chương trình có thể được tăng tốc theo hệ số 2 nhờ một cải tiến nào đó.
+:::{figure #fig-amdahl-ex01-vi width="90%" alt="\"Hai hình chữ nhật so sánh thời gian chạy có và không có cải tiến. Hình trên: 1/3 chương trình có thể tối ưu. Hình dưới: phần đó được tăng tốc gấp đôi, dẫn đến tổng thời gian ngắn hơn.\""} images/amdahl-ex01.png
+1/3 thời gian chạy của chương trình có thể được tăng tốc gấp 2 lần nhờ một cải tiến.
 :::
 
-Speedup tổng thể của chương trình do cải tiến này có thể được tính bằng Amdahl's Law (Phương trình @eq-amdahl-03-vi). Ở đây, $\text{frac}_{\text{optimized}} = 1/3$ và $\text{factor}_{\text{improvement}} = 2$.
+Speedup tổng thể được tính bằng Định luật Amdahl (Phương trình @eq-amdahl-03-vi). Ở đây, $ \text{frac}_{\text{opt}} = 1/3 $ và $ \text{factor}_{\text{imp}} = 2 $.
 
 ```{math}
 \text{speedup} &= \dfrac{1}{2/3 + \frac{1/3}{2}} \\
 &= 1.2
 ```
 
-Bởi vì parallelism là một loại tối ưu hóa chương trình khác, các cải thiện hiệu năng _nhờ_ parallelism bị giới hạn bởi tỷ lệ xử lý phần mềm phải được thực thi tuần tự. Chúng ta minh họa giới hạn này bên dưới.
+Vì parallelism chỉ là một dạng tối ưu hóa, mức cải thiện _nhờ_ parallelism bị giới hạn bởi tỷ lệ phần phải chạy tuần tự. Chúng ta minh họa giới hạn này bên dưới.
 
 (sec-amdahl-quick-check-vi)=
-::::{tip} Kiểm tra nhanh
+::::{tip} Bài tập nhanh
+Giả sử ta có 128 processor có thể tăng tốc phần song song của bất kỳ chương trình nào lên 128 lần.
+Nếu muốn chương trình đạt **speedup 10 lần** từ kiến trúc song song này, phần tuần tự S có thể chiếm tối đa bao nhiêu phần trăm?
 
-Giả sử chúng ta có 128 processor có thể cải thiện thành phần có thể song song hóa của bất kỳ chương trình nào theo hệ số 128.
-Nếu chúng ta muốn viết một chương trình đạt được **speedup 10 lần** từ kiến trúc song song này, phần S của chương trình có thể là tuần tự là bao nhiêu?
-
-:::{figure} images/amdahl-ex02.png
-:label: fig-amdahl-ex02-vi
-:width: 90%
-:alt: "Phương trình Amdahl's Law cho thấy speedup với cải tiến bằng nghịch đảo của tổng phần serial và phần parallel chia cho hệ số cải tiến. Phương trình biểu diễn tổng speedup chương trình với phần có thể song song hóa và speedup song song được chỉ định."
-
-Giả sử một chương trình có thể được tối ưu hóa với parallelism, phần tuần tự của chương trình là $s = (1 - \text{fract}_{\text{optimized}})$.
+:::{figure #fig-amdahl-ex02-vi width="90%" alt="\"Phương trình Amdahl's Law với phần serial và phần parallel. Phần tuần tự là $s = (1 - \text{frac}_{\text{opt}})$.\""} images/amdahl-ex02.png
+Phần tuần tự của chương trình là $ s = (1 - \text{frac}_{\text{opt}}) $.
 :::
 
-* **A.** 50%
-* **B.** 15%
-* **C.** 10%
-* **D.** 9%
-* **E.** Đáp án khác
+- **A.** 50%
+- **B.** 15%
+- **C.** 10%
+- **D.** 9%
+- **E.** Đáp án khác
 ::::
 
-:::{note} Hiển thị đáp án
-:class: dropdown
-
+:::{note .dropdown} Xem đáp án
 **D.** 9%.
 
-Một cách tiếp cận là thử các lựa chọn cho đến khi chúng ta vượt quá speedup 10 lần mong muốn với cải tiến. Chúng ta thảo luận thêm [bên dưới](#sec-amdahl-quick-check-sol-02-vi)
-
+Một cách tiếp cận là thử từng đáp án cho đến khi speedup vượt quá 10 lần. Xem chi tiết [bên dưới](#sec-amdahl-quick-check-sol-02-vi).
 :::
 
-## Parallelism: Các giới hạn lý thuyết
+## Giới hạn lý thuyết của Parallelism
 
-Các ứng dụng hầu như **không bao giờ** có thể được song song hóa hoàn toàn; một số code sẽ luôn còn lại phải được thực thi tuần tự.
+Trong thực tế, các ứng dụng **gần như không bao giờ** có thể song song hóa hoàn toàn — luôn có một phần code phải chạy tuần tự.
 
-Như một phép so sánh, xét @fig-parallel-analogy-vi, nơi chúng ta cộng tác với một tập hợp vô hạn các bạn cùng lớp để viết báo cáo dự án. Song song, mỗi bạn cùng lớp có thể nghiên cứu và cập nhật tài liệu chung, nhờ công nghệ đám mây. Tuy nhiên, ngay cả khi tập hợp bạn cùng lớp tiến đến vô hạn, một phần của dự án chắc chắn sẽ cần chạy tuần tự trước và sau phần lớn song song hóa, ví dụ: để điều phối công việc song song, hoặc kiểm tra tính nhất quán và in báo cáo. Các phần tuần tự này cũng có thể tăng lên và cuối cùng vượt qua bất kỳ cải thiện hiệu năng nào từ song song hóa.
+Để dễ hình dung, hãy xem @fig-parallel-analogy-vi: giả sử bạn hợp tác với vô số bạn cùng lớp để viết báo cáo nhóm. Mỗi người có thể nghiên cứu và cập nhật tài liệu chung song song nhờ công nghệ đám mây. Tuy nhiên, dù có bao nhiêu người tham gia, vẫn có những phần phải chạy tuần tự trước và sau phần song song — ví dụ: phân công công việc ban đầu, kiểm tra tính nhất quán, và in báo cáo cuối cùng. Những phần tuần tự này có thể tăng lên và cuối cùng triệt tiêu mọi lợi ích từ song song hóa.
 
-:::{figure} images/parallel-analogy.png
-:label: fig-parallel-analogy-vi
-:alt: "Phép so sánh quy trình cho các giới hạn của Amdahl: một hộp tuần tự đầu tiên dẫn đến ba làn song song nơi các nhân viên khác nhau lấy hoặc cập nhật tệp đồng thời, mỗi làn được gắn nhãn với tên nhân viên khác nhau; các mũi tên cong cho thấy tiến trình đồng thời. Ba làn hội tụ lại vào một hộp tuần tự cuối cùng đại diện cho công việc báo cáo hoặc tích hợp không thể chồng lấn, nhấn mạnh rằng các phân đoạn song song vẫn để lại các phần tuần tự ở đầu và cuối."
-
-Giả định hợp lý: Ngay cả với song song hóa, một phần của chương trình sẽ cần chạy tuần tự, ví dụ: để điều phối công việc song song.
+:::{figure #fig-parallel-analogy-vi alt="\"Phép so sánh: hộp tuần tự đầu → ba làn song song (nhiều người cập nhật file đồng thời) → hộp tuần tự cuối (tổng hợp báo cáo). Nhấn mạnh rằng dù song song hóa, vẫn có phần tuần tự ở đầu và cuối.\""} images/parallel-analogy.png
+Dù có song song hóa, một phần chương trình vẫn phải chạy tuần tự — ví dụ: để điều phối công việc song song.
 :::
 
-Trong trường hợp đơn giản nhất, giả sử speedup song song hóa do $P$ processor là $\text{factor}_{\text{improvement}} = P$. Nếu chúng ta đặt $s$ là phần tuần tự của chương trình, thì speedup cuối cùng bị giới hạn bởi $s$:
+Trong trường hợp đơn giản, giả sử speedup nhờ $ P $ processor là $ \text{factor}_{\text{imp}} = P $. Nếu $ s $ là phần tuần tự, thì speedup cuối cùng bị giới hạn bởi $ s $:
 
 ```{math}
-\text{Speedup}(P) &= \frac{\text{Thời gian chương trình gốc}}{\text{Thời gian chương trình song song hóa}} \\
+\text{Speedup}(P) &= \frac{\text{Thời gian chạy gốc}}{\text{Thời gian chạy song song}} \\
 &= \frac{1}{s + \dfrac{1 - s}{P}} \\
 &\rightarrow \dfrac{1}{s} \text{ khi } P \rightarrow \infty 
 ```
 
-Trong một thế giới hoàn hảo, khi hệ số speedup $P$ tiến đến vô hạn—nếu bạn có một triệu hoặc một nghìn tỷ processor—speedup vẫn không thể lớn hơn 1/s, được xác định bởi phần tuần tự.[^energy-vi]
-Giới hạn lý thuyết này được minh họa trong @fig-amdahl-plot-vi.
+Trong một thế giới lý tưởng, khi số processor $ P $ tiến đến vô hạn — dù có hàng triệu hay hàng nghìn tỷ processor — speedup vẫn không thể vượt quá $1/s\$, bị giới hạn bởi phần tuần tự.[^energy-vi]
+Giới hạn này được minh họa trong @fig-amdahl-plot-vi.
 
-[^energy-vi]: Năng lượng cũng sẽ là một hạn chế LỚN ở đây...!
-:::{figure} images/amdahl-plot.png
-:label: fig-amdahl-plot-vi
-:width: 90%
-:alt: "Biểu đồ Amdahl's Law về speedup có thể đạt được so với số lượng processor cho các phần serial khác nhau. Biểu đồ hiển thị đường xu hướng cho các chương trình với 50% phần song song, 75% phần song song, 90% phần song song, và 95% phần song song."
+[^energy-vi]: Năng lượng cũng là một hạn chế LỚN ở đây...!
 
-Biểu đồ Amdahl's Law: Speedup so với Số lượng Processor.
+:::{figure #fig-amdahl-plot-vi width="90%" alt="\"Biểu đồ speedup theo số processor cho các tỷ lệ song song khác nhau: 50%, 75%, 90%, 95%. Speedup tiệm cận khi tăng số processor.\""} images/amdahl-plot.png
+Biểu đồ Định luật Amdahl: Speedup theo số lượng processor.
 :::
 
 (sec-amdahl-quick-check-sol-02-vi)=
-::::{note} Hiển thị đáp án cho [Kiểm tra nhanh](#sec-amdahl-quick-check-vi), tiếp theo
-:class: dropdown
+::::{note .dropdown} Đáp án bài tập nhanh (tiếp theo [ở trên](#sec-amdahl-quick-check-vi))
+Nếu kẻ đường thẳng đứng tại 128 processor, ta thấy:
 
-Nếu chúng ta lấy một đường thẳng đứng tại 128 processor, chúng ta thấy rằng một chương trình 90% có thể song song hóa (ví dụ: 10% tuần tự) đạt được ít hơn speedup 10 lần, trong khi một chương trình 95% có thể song song hóa (ví dụ: 5% tuần tự) đạt được hơn speedup 16 lần.
+- Chương trình 90% song song (10% tuần tự) đạt speedup dưới 10 lần
+- Chương trình 95% song song (5% tuần tự) đạt speedup hơn 16 lần
 
-:::{figure} images/amdahl-plot-annotated.png
-:label: fig-amdahl-plot-annotated-vi
-:width: 75%
-:alt: "Biểu đồ speedup so với số lượng processor của Amdahl được chú thích, nêu bật rằng tất cả các đường xu hướng bắt đầu đạt giới hạn tiệm cận ổn định về speedup từ các phần chương trình không thể song song hóa khi đạt 128 processor."
-
-Xét speedup được mô tả trong [Kiểm tra nhanh](#sec-amdahl-quick-check-vi).
+:::{figure #fig-amdahl-plot-annotated-vi width="75%" alt="\"Biểu đồ speedup theo số processor, chú thích tại 128 processor. Các đường xu hướng bắt đầu tiệm cận khi đạt 128 processor.\""} images/amdahl-plot-annotated.png
+Phân tích speedup cho [bài tập nhanh](#sec-amdahl-quick-check-vi).
 :::
 
-Lựa chọn **D** (9% tuần tự, hoặc 91% song song) là kết quả nằm giữa.
-
+Lựa chọn **D** (9% tuần tự, tương đương 91% song song) nằm giữa hai giá trị trên.
 ::::
 
-Cuối cùng, parallelism trong phần cứng không giải quyết mọi thứ. Chúng ta sẽ cần lựa chọn, thiết kế và viết các tác vụ phần mềm thực sự tận dụng parallelism có sẵn trong kiến trúc. Tiếp theo phần tiếp theo!
+Cuối cùng, parallelism trong phần cứng không giải quyết được mọi thứ. Chúng ta vẫn cần thiết kế và viết phần mềm biết tận dụng parallelism có sẵn trong kiến trúc. Tiếp theo sang phần tiếp theo!
 
 <!-- Other exercises
 
