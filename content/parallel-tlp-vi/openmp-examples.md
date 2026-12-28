@@ -69,7 +69,7 @@ $$ \pi \approx \sum_{i=0}^N F(x_i) \Delta x, $$
 
 trong đó hình chữ nhật thứ $ i $ có chiều rộng $ \Delta x $ và chiều cao $ F(x_i) = \frac{4}{1+x^2} $ tại giữa khoảng $ i $.
 
-::::{figure #fig-openmp-pi-vi} Các slide nhúng với sơ đồ ước tính pi qua tích phân số học và cấu trúc vòng lặp song song OpenMP tương ứng được thảo luận trong phần này.
+::::{figure #fig-openmp-pi-vi alt="\"Các slide nhúng với sơ đồ ước tính pi qua tích phân số học và cấu trúc vòng lặp song song OpenMP tương ứng được thảo luận trong phần này.\""}
 :::{iframe width="100%" title="\"Slide liên quan đến code trong phần này. Truy cập [Google Slides gốc](https://docs.google.com/presentation/d/1XyhToa61fNXXBWOOerjT5AgiJs_-iLQI/edit?usp=sharing&ouid=113745915748997113650&rtpof=true&sd=true)\""} https://docs.google.com/presentation/d/e/2PACX-1vQj4u8ExC2O8m288BGtkBQzM8SE0bj8TQDCTo9a06ZGIZ-fFBP2y4CDS9Ih_3U0hw/pubembed?start=false&loop=false
 :::
 
@@ -232,8 +232,6 @@ Kiểm tra xem có bao nhiêu chữ số đúng!
 :::
 ::::
 
-<!-- tab-set -->
-
 Ví dụ này được điều chỉnh từ OpenMP "Hands On Tutorial" từ SC08.[^openmp-sc08] Xem [slides PDF](https://www.openmp.org/wp-content/uploads/omp-hands-on-SC08.pdf) gốc.
 
 [^openmp-sc08]: Tim Mattson và Larry Meadows, SC08 OpenMP "Hands On Tutorial." 2008. [Truy cập trên website OpenMP](https://www.openmp.org/uncategorized/sc08-openmp-hands-on-tutorial-available/)
@@ -337,12 +335,6 @@ int main(void) {
 :::
 ::::
 
-<!-- tab-set-->
-
-<!-- GOT TO HERE
-
-make two different tab sets, which are synced-->
-
 ::::{tab-set}
 :::{tab-item sync=tab-openmp-for-1} Giải thích 1
 Nhân đôi công việc. Vòng lặp for được lặp lại 12 lần, nên mỗi phần tử mảng được gán 12 lần.
@@ -364,5 +356,3 @@ Giống như Code 3 và Code 5. Ở đây, chỉ thị `#pragma omp for` chỉ �
 Giống như Code 3 và Code 4. Như Code 4, worksharing vòng lặp được lên kế hoạch qua OpenMP, mặc dù code dễ đọc hơn vì chỉ thị kết hợp `#pragma omp parallel for`.
 :::
 ::::
-
-<!-- tab-set-->
