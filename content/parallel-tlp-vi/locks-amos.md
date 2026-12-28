@@ -24,7 +24,7 @@ Thách thức cốt lõi của đồng bộ hóa là tranh chấp **tài nguyên
 
 Trong phần này, chúng ta đầu tiên giới thiệu khái niệm **lock**[^spinlocks], là một cơ chế khái niệm để triển khai truy cập độc quyền vào trạng thái chia sẻ. Sau đó, chúng ta mô tả một số lệnh assembly **atomic** trong RISC-V.
 
-[^spinlocks]: Cụ thể, chúng ta sẽ mô tả [spinlock](https://en.wikipedia.org/wiki/Spinlock). Xem khóa hệ điều hành để biết các primitive đồng bộ hóa khác, như semaphore.
+[^spinlocks]: Cụ thể, chúng ta sẽ mô tả [spinlock](https://en.wikipedia.org/wiki/Spinlock) (khóa quay). Xem khóa hệ điều hành để biết các primitive đồng bộ hóa khác, như semaphore (cờ hiệu).
 
 ## Phép Loại Suy: Mua Sữa
 
@@ -112,15 +112,15 @@ release fridgelock
 :::
 ::::
 
-### Deadlock
+### Deadlock (Tình Trạng Bế Tắc)
 
-Giới thiệu lock giới thiệu một vấn đề mới: **deadlock**. **Deadlock** là trạng thái hệ thống trong đó không có tiến triển nào có thể vì mọi thứ đều bị khóa chờ thứ khác.
+Giới thiệu lock giới thiệu một vấn đề mới: **deadlock** (tình trạng bế tắc). **Deadlock** là trạng thái hệ thống trong đó không có tiến triển nào có thể vì mọi thứ đều bị khóa chờ thứ khác.
 
 :::{figure #fig-traffic-jam-vi width="60%" alt="\"Bức ảnh hoặc sơ đồ trên không cách điệu của các phương tiện bị kẹt tại một ngã tư, mỗi làn chờ làn khác trong một chu kỳ nên không xe nào có thể tiến—phản chiếu circular wait trong locking. Chú thích liên kết phép ẩn dụ hình ảnh với các thread giữ lock trong khi chờ các đối tác.\""} images/traffic-jam.jpg
 Một deadlock kinh điển là kẹt xe, nơi không xe nào có thể di chuyển vì mọi xe đều bị chặn bởi xe khác. Nguồn hình ảnh: [Reddit](https://www.reddit.com/r/pics/comments/6qulze/traffic_deadlock/)
 :::
 
-Một ví dụ CS kinh điển, **bài toán triết gia ăn tối**, minh họa cách deadlock có thể xảy ra.[^djikstra] Giả sử có một loại mì spaghetti đặc biệt phải được ăn bằng hai dĩa (một dĩa trái, một dĩa phải). Mỗi triết gia chỉ có thể suy nghĩ HOẶC ăn.
+Một ví dụ CS kinh điển, **bài toán triết gia ăn tối** (dining philosophers problem), minh họa cách deadlock có thể xảy ra.[^djikstra] Giả sử có một loại mì spaghetti đặc biệt phải được ăn bằng hai dĩa (một dĩa trái, một dĩa phải). Mỗi triết gia chỉ có thể suy nghĩ HOẶC ăn.
 Xem xét một đề xuất trong đó mỗi triết gia được hướng dẫn hành xử như sau:
 
 [^djikstra]: Bài Toán Triết Gia Ăn Tối được đặt ra lần đầu bởi Edsger Dijkstra năm 1965. [Wikipedia](https://en.wikipedia.org/wiki/Dining_philosophers_problem)
@@ -152,7 +152,7 @@ Lock là **phương tiện** để triển khai đồng bộ hóa tài nguyên c
 Với những ai thực sự tò mò, OpenMP có chỉ thị lock. Xem [tài liệu OpenMP](https://www.openmp.org/spec-html/5.0/openmpse31.html). Hoặc học khóa Hệ Điều Hành!
 :::
 
-### Triển khai Naive: Lock
+### Triển Khai Naive: Lock
 
 Với bộ lệnh hiện tại của chúng ta, bất kỳ triển khai lock nào vẫn có thể gây ra data race khi các thread được đan xen.
 
@@ -200,26 +200,26 @@ Vấn đề xuất phát từ "khoảng trống" giữa hai truy cập bộ nh�
 Bất kỳ triển khai lock hợp lý nào phải ngăn chặn **bất kỳ truy cập đan xen nào** giữa các truy cập bộ nhớ này. Hai truy cập bộ nhớ phải xuất hiện đã xảy ra **nguyên tử** (atomically).
 :::
 
-## Atomic Instruction
+## Lệnh Nguyên Tử (Atomic Instruction)
 
-Để triển khai lock và các primitive đồng bộ hóa khác, chúng ta cần hỗ trợ cấp thấp hơn ở mức assembly. Hỗ trợ phần cứng này phải ngăn chặn kẻ xâm nhập (ví dụ: thread khác) thay đổi giá trị giữa các truy cập bộ nhớ cần thiết trong lock.[^nb] RISC-V và các ISA khác hỗ trợ **atomic instruction** cho đọc bộ nhớ và ghi bộ nhớ.
+Để triển khai lock và các primitive đồng bộ hóa khác, chúng ta cần hỗ trợ cấp thấp hơn ở mức assembly. Hỗ trợ phần cứng này phải ngăn chặn kẻ xâm nhập (ví dụ: thread khác) thay đổi giá trị giữa các truy cập bộ nhớ cần thiết trong lock.[^nb] RISC-V và các ISA khác hỗ trợ **atomic instruction** (lệnh nguyên tử) cho đọc bộ nhớ và ghi bộ nhớ.
 
-[^nb]: Lưu ý rằng hỗ trợ cấp assembly như vậy bất kể hệ thống là uniprocessor hay multicore, vì ngắt OS sẽ kích hoạt chuyển đổi ngữ cảnh thread.
+[^nb]: Lưu ý rằng hỗ trợ cấp assembly như vậy bất kể hệ thống là uniprocessor hay multicore, vì ngắt hệ điều hành sẽ kích hoạt chuyển đổi ngữ cảnh thread.
 
-**Atomic instruction** là các lệnh trong đó tất cả các lệnh khác phải dường như xảy ra hoàn toàn trước hoặc sau thao tác của atomic instruction.
+**Atomic instruction** (lệnh nguyên tử) là các lệnh trong đó tất cả các lệnh khác phải dường như xảy ra hoàn toàn trước hoặc sau thao tác của atomic instruction.
 
 Atomic instruction bề ngoài là các composite của các lệnh hiện có, ví dụ: đọc và ghi vào một vị trí bộ nhớ đơn. Tuy nhiên, để triển khai đọc-ghi này _nguyên tử_, phần cứng phải được thiết kế để không cho phép bất kỳ truy cập nào khác vào vị trí bộ nhớ đó giữa đọc và ghi đó.
 
 Đây là hai cách tiếp cận phổ biến để triển khai lock,[^spinlocks] cả hai đều được hỗ trợ với RISC-V extension:
 
-- Atomic instruction đơn: lệnh đơn swap thanh ghi với bộ nhớ, ví dụ: `amoswap` hoặc compare-and-swap. [RISC-V Zaamo extension](https://github.com/riscv/riscv-zaamo-zalrsc)
-- Cặp lệnh thực sự atomic, ví dụ: load-reserved, store-conditional. [RISC-V Zalrsc extension](https://github.com/riscv/riscv-zaamo-zalrsc)
+- Atomic instruction đơn: lệnh đơn swap thanh ghi với bộ nhớ, ví dụ: `amoswap` hoặc compare-and-swap (so sánh và hoán đổi). [RISC-V Zaamo extension](https://github.com/riscv/riscv-zaamo-zalrsc)
+- Cặp lệnh thực sự atomic, ví dụ: load-reserved (nạp có bảo lưu), store-conditional (lưu có điều kiện). [RISC-V Zalrsc extension](https://github.com/riscv/riscv-zaamo-zalrsc)
 
 Việc triển khai các lệnh extension này nằm ngoài phạm vi.
 
 ### (Zaamo) Triển Khai Lock với Atomic Swap
 
-Extension Zaamo triển khai **atomic memory operation** (**AMO**), thực hiện nguyên tử một thao tác trên một operand trong bộ nhớ và đặt thanh ghi đích thành giá trị bộ nhớ ban đầu.
+Extension Zaamo triển khai **atomic memory operation** (**AMO** - thao tác bộ nhớ nguyên tử), thực hiện nguyên tử một thao tác trên một operand trong bộ nhớ và đặt thanh ghi đích thành giá trị bộ nhớ ban đầu.
 
 RISC-V AMO là lệnh R-Type với định dạng `amoinst rd rs2 (rs1)` thực hiện như sau:
 

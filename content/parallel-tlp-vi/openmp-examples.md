@@ -69,7 +69,7 @@ $$ \pi \approx \sum_{i=0}^N F(x_i) \Delta x, $$
 
 trong đó hình chữ nhật thứ $ i $ có chiều rộng $ \Delta x $ và chiều cao $ F(x_i) = \frac{4}{1+x^2} $ tại giữa khoảng $ i $.
 
-::::{figure #fig-openmp-pi-vi alt="\"Các slide nhúng với sơ đồ ước tính pi qua tích phân số học và cấu trúc vòng lặp song song OpenMP tương ứng được thảo luận trong phần này.\""}
+::::{figure #fig-openmp-pi-vi} Các slide nhúng với sơ đồ ước tính pi qua tích phân số học và cấu trúc vòng lặp song song OpenMP tương ứng được thảo luận trong phần này.
 :::{iframe width="100%" title="\"Slide liên quan đến code trong phần này. Truy cập [Google Slides gốc](https://docs.google.com/presentation/d/1XyhToa61fNXXBWOOerjT5AgiJs_-iLQI/edit?usp=sharing&ouid=113745915748997113650&rtpof=true&sd=true)\""} https://docs.google.com/presentation/d/e/2PACX-1vQj4u8ExC2O8m288BGtkBQzM8SE0bj8TQDCTo9a06ZGIZ-fFBP2y4CDS9Ih_3U0hw/pubembed?start=false&loop=false
 :::
 

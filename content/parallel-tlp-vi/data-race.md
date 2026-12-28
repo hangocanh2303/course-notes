@@ -130,8 +130,8 @@ Phần khó nhất của đa luồng là hiểu và duy trì tính đúng đắn
 
 Chúng ta thảo luận hai cấu trúc đồng bộ hóa OpenMP:
 
-- `#pragma omp critical`: Tạo một critical section trong đoạn code song song. [OpenMP docs](https://www.openmp.org/spec-html/5.0/openmpsu89.html)
-- `#pragma omp barrier`: Buộc tất cả các thread chờ cho đến khi tất cả các thread đã đến rào cản. [OpenMP docs](https://www.openmp.org/spec-html/5.0/openmpsu90.html)
+- `#pragma omp critical`: Tạo một critical section trong đoạn code song song. [Tài liệu OpenMP](https://www.openmp.org/spec-html/5.0/openmpsu89.html)
+- `#pragma omp barrier`: Buộc tất cả các thread chờ cho đến khi tất cả các thread đã đến rào cản. [Tài liệu OpenMP](https://www.openmp.org/spec-html/5.0/openmpsu90.html)
 
 Quay lại [code ví dụ](#code-data-race-vi) của chúng ta, chúng ta có thể chỉ định một critical section và ngăn chặn bất kỳ data race nào:
 
@@ -156,9 +156,9 @@ Lưu ý rằng một chương trình đúng là chương trình trong đó các 
 Cuối cùng, OpenMP hữu ích nhất cho worksharing, ví dụ: với vòng lặp `for`. Có các tùy chọn tốt hơn cho các chương trình làm việc trên lượng lớn bộ nhớ chia sẻ.
 :::
 
-## Ví dụ Data Race
+## Ví Dụ Data Race
 
-### OpenMP Hello World: Add
+### OpenMP Hello World: Cộng (Add)
 
 :::{hint} Kiểm Tra Nhanh
 Giả sử chúng ta sửa đổi [OpenMP Hello World](#code-hello-world-openmp) thành [code bên dưới](#code-hello-world-openmp-add-vi). Khi chúng ta chạy chương trình với 12 OpenMP thread, các giá trị của `x` có được in theo thứ tự không? Tại sao hoặc tại sao không?
@@ -229,7 +229,7 @@ Xem xét tất cả các truy cập bộ nhớ trong vòng lặp trong cùng (ng
 - Đọc phần tử $ B_{kj} $: Không có data race, vì không có truy cập nào của hai thread là ghi.
 - Ghi phần tử $ C_{ij} $: Không có data race. Trong khi cả hai truy cập của thread đều là ghi, các phần tử $ C_{0j} $ và $ C_{1j} $ là khác nhau, nên ghi là vào các vị trí khác nhau.[^cache-coherency]
 
-[^cache-coherency]: Nếu cache nằm trong memory hierarchy, có khả năng hai thread sẽ mỗi thread có bản sao riêng của cùng một block của `C` trong cache tương ứng của chúng. Vì vậy trong khi không có data race, các bản sao này sẽ "không đồng bộ." Đọc thêm về **cache coherency** trong [phần sau](#sec-cache-coherency).
+[^cache-coherency]: Nếu cache nằm trong memory hierarchy, có khả năng hai thread sẽ mỗi thread có bản sao riêng của cùng một block của `C` trong cache tương ứng của chúng. Vì vậy trong khi không có data race, các bản sao này sẽ "không đồng bộ." Đọc thêm về **cache coherency** (tính nhất quán cache) trong [phần sau](#sec-cache-coherency-vi).
 
 Chúng ta trình bày lập luận trên mà không mất tính tổng quát, có nghĩa là nó áp dụng cho tất cả các cấu hình work-sharing có thể trong [code DGEMM OpenMP](#code-dgemm-openmp)
 :::

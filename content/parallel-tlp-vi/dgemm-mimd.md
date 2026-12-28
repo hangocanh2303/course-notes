@@ -32,7 +32,7 @@ Benchmark đã cập nhật:
 Xem bài giảng để biết code benchmark ví dụ. Benchmark sẽ được lưu trữ trên course notes trong học kỳ tương lai.
 :::
 
-**Đo thời gian** Với các chương trình không đa luồng, chúng ta sử dụng thư viện C chuẩn `<time.h>` để đo thời gian chương trình. Tuy nhiên, trên Linux, `clock()` đo thời gian CPU qua tất cả các thread, điều này sẽ dẫn đến một ước tính **quá cao** tổng thể. Trong các chương trình bên dưới, chúng ta sẽ sử dụng `omp_get_wtime()` để lấy **wall time** từ main thread; thời gian này sẽ nhất quán trong main thread nhưng không qua các thread. Đọc thêm trên [OpenMP docs.](https://www.openmp.org/spec-html/5.0/openmpsu160.html).
+**Đo thời gian** Với các chương trình không đa luồng, chúng ta sử dụng thư viện C chuẩn `<time.h>` để đo thời gian chương trình. Tuy nhiên, trên Linux, `clock()` đo thời gian CPU qua tất cả các thread, điều này sẽ dẫn đến một ước tính **quá cao** tổng thể. Trong các chương trình bên dưới, chúng ta sẽ sử dụng `omp_get_wtime()` để lấy **wall time** (thời gian thực) từ main thread; thời gian này sẽ nhất quán trong main thread nhưng không qua các thread. Đọc thêm trên [tài liệu OpenMP](https://www.openmp.org/spec-html/5.0/openmpsu160.html).
 
 :::::{tab-set}
 :::{tab-item} Đo thời gian OpenMP

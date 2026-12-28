@@ -131,12 +131,12 @@ Chương này khám phá thiết kế của hệ thống multicore:
 
 Song song tồn tại ở các quy mô khác nhau—ngoài các hệ thống multicore mà chúng ta thảo luận trong khóa học này.
 
-Trong lịch sử, **các hệ thống tính toán song song** chủ yếu đề cập đến **các hệ thống tính toán phân tán** nơi nhiều máy được nối dây qua Ethernet để làm việc trên các phần của một công việc đã được chia trước. Ngày nay, các hệ thống tính toán phân tán đề cập đến **siêu máy tính** và **datacenter**. Loại trước là các rack server khổng lồ được tìm thấy trong các phòng thí nghiệm quốc gia và xử lý dữ liệu dấu phẩy động cho mô phỏng khí hậu, mạng nơ-ron và nhiều hơn nữa.[^savio] Loại sau là các hệ thống cung cấp năng lượng cho các framework điện toán đám mây của chúng ta ngày nay.
+Trong lịch sử, **các hệ thống tính toán song song** chủ yếu đề cập đến **các hệ thống tính toán phân tán** nơi nhiều máy được nối dây qua Ethernet để làm việc trên các phần của một công việc đã được chia trước. Ngày nay, các hệ thống tính toán phân tán đề cập đến **siêu máy tính** và **trung tâm dữ liệu** (datacenter). Loại trước là các rack server khổng lồ được tìm thấy trong các phòng thí nghiệm quốc gia và xử lý dữ liệu dấu phẩy động cho mô phỏng khí hậu, mạng nơ-ron và nhiều hơn nữa.[^savio] Loại sau là các hệ thống cung cấp năng lượng cho các framework điện toán đám mây của chúng ta ngày nay.
 
 [^savio]: Đọc về [siêu máy tính Savio](https://research-it.berkeley.edu/services-projects/high-performance-computing-savio) tại UC Berkeley.
 
 :::{figure #fig-datacenter-google-vi width="80%" alt="\"Bức ảnh nội thất rộng của lối đi trung tâm dữ liệu Google với các hàng rack server, khay cáp và đèn trần ở Council Bluffs, Iowa.\""} images/datacenter-google.jpg
-Google Datacenter, ở Council Bluffs, Iowa. [Google Europe Blog 2012](https://europe.googleblog.com/2012/10/googles-data-centres-inside-look.html), [Data Center Photo Gallery](https://datacenters.google/discover-more/photo-gallery/).
+Trung tâm dữ liệu Google, ở Council Bluffs, Iowa. [Google Europe Blog 2012](https://europe.googleblog.com/2012/10/googles-data-centres-inside-look.html), [Data Center Photo Gallery](https://datacenters.google/discover-more/photo-gallery/).
 :::
 
 Để tìm hiểu thêm về **tính toán quy mô kho hàng** (warehouse-scale computing), hãy xem các bài giảng bonus trong khóa học này.

@@ -90,37 +90,37 @@ Tiến trình theo thời gian khi thực thi nhiều thread trên CPU đơn cor
 :::
 
 (sec-context-switch-vi)=
-## OS: Context Switch của Thread
+## Hệ Điều Hành: Chuyển Đổi Ngữ Cảnh Thread (Context Switch)
 
 :::{embed} #sec-os-overview
 :::
 
-Trên hầu hết các máy tính hiện đại, số lượng active thread lớn hơn nhiều so với số lượng core có sẵn, vì vậy hầu hết các (software) thread đều nhàn rỗi tại bất kỳ thời điểm nào. OS chịu trách nhiệm (trong số các tác vụ khác) quản lý thread nào được chạy trên CPU nào thông qua một quá trình gọi là **context switching**.
+Trên hầu hết các máy tính hiện đại, số lượng active thread lớn hơn nhiều so với số lượng core có sẵn, vì vậy hầu hết các (software) thread đều nhàn rỗi tại bất kỳ thời điểm nào. Hệ điều hành chịu trách nhiệm (trong số các tác vụ khác) quản lý thread nào được chạy trên CPU nào thông qua một quá trình gọi là **chuyển đổi ngữ cảnh** (context switching).
 
-OS thực hiện **thread context switch** vì hai lý do chính:
+Hệ điều hành thực hiện **thread context switch** vì hai lý do chính:
 
-- Chuyển đổi các thread bị chặn (ví dụ: cache miss, nhập liệu người dùng, truy cập mạng, truy cập đĩa). OS chuyển sang thread khác để tránh làm chậm CPU trong một khoảng thời gian dài.
-- Timer (ví dụ: chuyển active thread mỗi 1 ms). OS chuyển sang thread khác để cho phép nhiều thread thực thi đồng thời, ngay cả khi hardware thread bị giới hạn.
+- Chuyển đổi các thread bị chặn (ví dụ: cache miss, nhập liệu người dùng, truy cập mạng, truy cập đĩa). Hệ điều hành chuyển sang thread khác để tránh làm chậm CPU trong một khoảng thời gian dài.
+- Timer (ví dụ: chuyển active thread mỗi 1 ms). Hệ điều hành chuyển sang thread khác để cho phép nhiều thread thực thi đồng thời, ngay cả khi hardware thread bị giới hạn.
 
-:::{note} OS cho phép đồng thời thread
-OS sử dụng context switching để tạo ảo giác về nhiều thread active, thực thi đồng thời.
+:::{note} Hệ điều hành cho phép đồng thời thread
+Hệ điều hành sử dụng context switching để tạo ảo giác về nhiều thread active, thực thi đồng thời.
 :::
 
-Để chuyển sang một thread khác trong tiến trình, OS thực hiện như sau:
+Để chuyển sang một thread khác trong tiến trình, hệ điều hành thực hiện như sau:
 
 1. Loại bỏ software thread cũ khỏi hardware thread bằng cách ngắt việc thực thi của nó. Lưu trạng thái của software thread cũ, ví dụ: giá trị thanh ghi (bao gồm giá trị PC) và con trỏ stack vào bộ nhớ. Vì các thread trong cùng một tiến trình chia sẻ bộ nhớ, chúng ta giữ lại bất kỳ bảng bộ nhớ nào.[^vm]
 2. Bắt đầu thực thi một software thread khác. Tải trạng thái của nó vào các thanh ghi của hardware thread (bao gồm giá trị PC của thread). Sau đó, chạy hardware thread bằng cách đọc giá trị của PC (là địa chỉ của lệnh tiếp theo của thread mới active).
 
 [^vm]: Chúng tôi sử dụng thuật ngữ "bảng bộ nhớ" một cách thông thường ở đây để chỉ tất cả thông tin bổ sung để tăng tốc truy cập bộ nhớ cần thiết cho tiến trình cụ thể này. Chúng tôi có nghĩa là cache và [bảng trang bộ nhớ ảo](#sec-virtual-memory).
 
-OS cũng có thể thực hiện context switch để ghép kênh các tiến trình khác nhau. Chúng tôi để mô tả context switch tiến trình cho [phần sau](#sec-context-switch-process)
+Hệ điều hành cũng có thể thực hiện context switch để ghép kênh các tiến trình khác nhau. Chúng tôi để mô tả context switch tiến trình cho [phần sau](#sec-context-switch-process)
 
-## Hardware Multithreading
+## Đa Luồng Phần Cứng (Hardware Multithreading)
 
-Cho đến bây giờ chúng ta đã duy trì rằng **một core** có **một hardware thread** chạy trên nó. Một số kiến trúc có thể hỗ trợ **hardware multithreading**—khi chúng ta chạy _nhiều hardware thread_ trên cùng một core.
+Cho đến bây giờ chúng ta đã duy trì rằng **một core** có **một hardware thread** chạy trên nó. Một số kiến trúc có thể hỗ trợ **hardware multithreading** (đa luồng phần cứng)—khi chúng ta chạy _nhiều hardware thread_ trên cùng một core.
 
-- **Logical CPU**: Thực tế là số lượng hardware thread.
-- **Physical CPU** là số lượng thực sự của hardware core, trong đó mỗi core có thể có nhiều logical CPU do multithreading.
+- **Logical CPU** (CPU logic): Thực tế là số lượng hardware thread.
+- **Physical CPU** (CPU vật lý) là số lượng thực sự của hardware core, trong đó mỗi core có thể có nhiều logical CPU do multithreading.
 
 Chip Intel sử dụng hardware multithreading[^intel], trong khi nhiều chip Apple hiện đại thì không. Lệnh `lscpu` bên dưới[^hive-lscpu] chạy trên máy hive của khóa học cho chúng ta biết rằng chúng ta có sáu physical core và hai thread mỗi core với tổng cộng 12 logical CPU.
 
