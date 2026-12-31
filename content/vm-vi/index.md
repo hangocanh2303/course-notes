@@ -48,7 +48,7 @@ Virtual memory giải phóng lập trình viên khỏi gánh nặng quản lý b
 Điều gì xảy ra nếu bộ nhớ vật lý quá nhỏ?
 :::
 
-Trong @fig-physical-mem-too-small, main memory chỉ có 1 GiB = $2^{30}$ bytes, nhỏ hơn không gian địa chỉ của RV32I (kiến trúc 32-bit, tức $2^{32}$ bytes = 4 GiB). Nếu ta ánh xạ $2^{30}$ bytes thấp của không gian địa chỉ lên $2^{30}\$ bytes RAM có sẵn, thì mọi truy cập đến địa chỉ cao hơn `0x0FFFFFFF` sẽ crash vì các vị trí đó không tồn tại.
+Trong @fig-physical-mem-too-small, main memory chỉ có 1 GiB = $2^{30}$ byte, nhỏ hơn không gian địa chỉ của RV32I (kiến trúc 32-bit, tức $2^{32}$ byte = 4 GiB). Nếu ta ánh xạ $2^{30}$ byte thấp của không gian địa chỉ lên $2^{30}$ byte RAM có sẵn, thì mọi truy cập đến địa chỉ cao hơn `0x0FFFFFFF` sẽ crash vì các vị trí đó không tồn tại.
 ::::
 
 ::::{tab-item sync=vm-motivation-2} Động lực 2: Chia sẻ bộ nhớ
@@ -80,7 +80,7 @@ Hiện tại, giả định không có cache giữa CPU và memory.
 - **Physical address space** là tập địa chỉ ánh xạ đến các vị trí thực trong main memory.
 - Ta gọi main memory là **bộ nhớ vật lý** (physical memory) để phân biệt với virtual memory.
 
-Với virtual memory, khi chạy, các chương trình 32-bit đều sử dụng cùng không gian địa chỉ 4GiB (từ `0x00000000` đến `0xFFFFFFFF`), như trong @fig-illusion-of-virtual-address-space. Điều này nghĩa là các địa chỉ ảo của các tiến trình khác nhau có thể trùng nhau (ví dụ: ba tiến trình riêng biệt đều có thể ghi vào địa chỉ ảo `0x50000000`).
+Với virtual memory, khi chạy, các chương trình 32-bit đều sử dụng cùng không gian địa chỉ 4 GiB (từ `0x00000000` đến `0xFFFFFFFF`), như trong @fig-illusion-of-virtual-address-space. Điều này nghĩa là các địa chỉ ảo của các tiến trình khác nhau có thể trùng nhau (ví dụ: ba tiến trình riêng biệt đều có thể ghi vào địa chỉ ảo `0x50000000`).
 
 :::{figure #fig-illusion-of-virtual-address-space-vi width="70%" alt="\"Sơ đồ nhiều tiến trình 32-bit, mỗi cái có không gian địa chỉ ảo 0x00000000–0xFFFFFFFF giống hệt nhau — minh họa rằng địa chỉ ảo trùng nhau là ảo tưởng được giải quyết bởi address translation.\""} images/illusion-of-virtual-address-space.png
 Mỗi tiến trình 32-bit sử dụng **địa chỉ ảo** để truy cập **không gian địa chỉ ảo** 32-bit.
@@ -103,7 +103,7 @@ Dịch địa chỉ là chìa khóa để ánh xạ các không gian địa ch�
 
 Nhớ lại phép so sánh không gian-thời gian của Jim Gray về [locality](#fig-3-locality): truy cập disk chậm hơn truy cập memory bốn bậc độ lớn (1 ms so với 100 ns). Bất kỳ thiết kế virtual memory hợp lý nào cũng phải dùng main memory để lưu dữ liệu có temporal hoặc spatial locality, và hạn chế tối đa việc truy cập disk. Hơn nữa, mỗi lần cần truy cập disk, ta nên chuyển một lượng dữ liệu đủ lớn để tránh phải truy cập disk nhiều lần.
 
-Từ đó ra đời khái niệm **paged memory** (bộ nhớ phân trang). Mỗi lần truy cập disk sẽ tải toàn bộ một page vào memory. _Kích thước_ của page phải đủ lớn để khấu hao thời gian truy cập cao (ví dụ: lớn hơn nhiều so với cache block \~128 B hay word 4-8 B). Kích thước page điển hình từ 4-16 KiB.
+Từ đó ra đời khái niệm **paged memory** (bộ nhớ phân trang). Mỗi lần truy cập disk sẽ tải toàn bộ một page vào memory. _Kích thước_ của page phải đủ lớn để khấu hao thời gian truy cập cao (ví dụ: lớn hơn nhiều so với cache block \~128 B hay word 4–8 B). Kích thước page điển hình từ 4–16 KiB.
 
 Mỗi hệ thống có một page size cố định, dùng để chia cả bộ nhớ vật lý lẫn bộ nhớ ảo thành các page.
 
@@ -137,7 +137,7 @@ $ getconf PAGESIZE
 
 [^why-48-bit]: Tại sao 48 bit ảo? Các máy hive là Intel x86-64, nghĩa là địa chỉ ảo rộng 64 bit. Nhưng 64 bit là quá lớn, 48 bit là đủ (256 TiB). Khi dùng con trỏ 64-bit, CPU chỉ đọc 48 bit thấp. Đọc thêm trên [StackOverflow](https://stackoverflow.com/questions/6716946/why-do-x86-64-systems-have-only-a-48-bit-virtual-address-space).
 
-Dịch địa chỉ ánh xạ Virtual Page Number (VPN) sang Physical Page Number (PPN). @fig-vpn-to-ppn minh họa việc dịch địa chỉ ảo 32-bit thành địa chỉ vật lý 48-bit, với page size 4 KiB ($ = 2^{12} $ B).
+Dịch địa chỉ ánh xạ Virtual Page Number (VPN) sang Physical Page Number (PPN). @fig-vpn-to-ppn minh họa việc dịch địa chỉ ảo 32-bit thành địa chỉ vật lý 48-bit, với page size 4 KiB ($ = 2^{12} $ byte).
 
 :::{figure #fig-vpn-to-ppn-vi width="80%"} images/vpn-to-ppn.png
 Mỗi VPN ánh xạ đến một PPN. Virtual page và physical page có cùng kích thước, nên page offset giữ nguyên.
@@ -148,8 +148,7 @@ Mỗi VPN ánh xạ đến một PPN. Virtual page và physical page có cùng k
 - Như @fig-vpn-to-ppn cho thấy, cơ chế dịch địa chỉ hoạt động bất kể bộ nhớ vật lý nhỏ hơn _hay_ lớn hơn không gian địa chỉ ảo.
 
 :::{hint} Kiểm tra nhanh
-Giả sử máy 32-bit với 8 GiB RAM và page 16 KiB.
-Mỗi thành phần sau có bao nhiêu bit?
+Giả sử máy 32-bit với 8 GiB RAM và page 16 KiB. Mỗi thành phần sau có bao nhiêu bit?
 
 1. Page offset
 2. Virtual page number (VPN)
@@ -157,18 +156,18 @@ Mỗi thành phần sau có bao nhiêu bit?
 :::
 
 :::{note .dropdown} Đáp án
-1. Page offset = $ \log_2 $(16 KiB) = $ \log_2(2^4 \times 2^{10}) $ = 14 bit
+1. Page offset = $ \log_2(\text{16 KiB}) $ = $ \log_2(2^4 \times 2^{10}) $ = 14 bit
 
-2. VPN = 32 - 14 = 18 bit
+2. VPN = 32 − 14 = 18 bit
 
-3. PPN = $ \log_2 $(8 GiB) - 14 = $ \log_2(2^3 \times 2^{30}) - 14 $ = 33 - 14 = 19 bit
+3. PPN = $ \log_2(\text{8 GiB}) $ − 14 = $ \log_2(2^3 \times 2^{30}) $ − 14 = 33 − 14 = 19 bit
 :::
 
 :::{hint} Kiểm tra nhanh
 Giả sử không gian địa chỉ ảo 32-bit với 16 GiB DRAM và page 4 KiB. Đúng hay Sai?
 
-1. Có $2^{32}$ / $2^{12}$ = $2^{20}\$ Virtual Page Number.
-2. Có $2^{4} \times 2^{30} / 2^{12} = 2^{22}\$ Physical Page Number.
+1. Có $2^{32} / 2^{12} = 2^{20}$ Virtual Page Number.
+2. Có $2^{4} \times 2^{30} / 2^{12} = 2^{22}$ Physical Page Number.
 3. Địa chỉ ảo là 32-bit, trong đó 12 bit dưới dùng cho page offset.
 4. Virtual page size và physical page size đều là 4 KiB.
 :::

@@ -51,7 +51,7 @@ Dịch địa chỉ, Trường hợp 1: Page mục tiêu đã có trong memory.
 :::{note .dropdown} Giải thích @fig-address-translation-i
 1. **Chương trình yêu cầu truy cập bộ nhớ tại địa chỉ ảo (VA).** Ở đây, load byte tại địa chỉ `0xFFFF F004` vào thanh ghi `t0`. Giá trị `0xFFFF F004` là địa chỉ ảo.
 2. **Dịch địa chỉ ảo thành địa chỉ vật lý** (vị trí trong memory).
-   - Trích xuất VPN từ VA. 12 bit dưới dành cho page offset (page 4 KiB = $2^{12}\$ B), nên VPN là 20 bit trên, tức `0xFFFFF`.
+   - Trích xuất VPN từ VA. 12 bit dưới dành cho page offset (page 4 KiB = $2^{12}$ B), nên VPN là 20 bit trên, tức `0xFFFFF`.
 3. **Xây dựng địa chỉ vật lý (PA).** Entry ứng với VPN `0xFFFFF` có page table entry hợp lệ. Lấy PPN (`0x1`) và ghép với offset `0x004` để được địa chỉ vật lý `0x1004`.
 4. **Truy cập memory tại địa chỉ vật lý và trả về cho tiến trình.** Ở đây, byte tại địa chỉ `0x1004` được đọc và trả về.
 :::

@@ -160,7 +160,7 @@ AMAT_{không} &= 1 + 0{,}05 \times (10 + 0{,}40 \times 200) \\
 \end{aligned}
 ```
 
-**Trường hợp có paging:** Gọi $ R $ là xác suất page có trong memory (không page fault). Khi đó $1-R\$ là xác suất page fault.
+**Trường hợp có paging:** Gọi $ R $ là xác suất page có trong memory (không page fault). Khi đó $1-R$ là xác suất page fault.
 
 ```{math}
 \begin{aligned}

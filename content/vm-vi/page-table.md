@@ -110,9 +110,9 @@ Giả sử tiến trình có không gian địa chỉ 32-bit. Nếu page có kí
 :::
 
 :::{note .dropdown} Đáp án
-1. Nếu page có kích thước 16 KiB = $2^{4} \times 2^{10}\$ B, thì virtual page number và page offset chiếm 18 bit trên và 14 bit dưới của địa chỉ ảo.
+1. Nếu page có kích thước 16 KiB = $2^{4} \times 2^{10}$ B, thì virtual page number và page offset chiếm 18 bit trên và 14 bit dưới của địa chỉ ảo.
 
-   Giả định trong course này: có một page table entry cho mỗi virtual page number. Tổng kích thước page table là $2^{18} \times 4$ B = $2^{20}\$ B = 1 MiB.
+   Giả định trong course này: có một page table entry cho mỗi virtual page number. Tổng kích thước page table là $2^{18} \times 4$ B = $2^{20}$ B = 1 MiB.
 
 2. Page table quá lớn, không vừa trong cache. Page table phải được lưu trong memory!
 :::
