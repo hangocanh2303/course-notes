@@ -1,218 +1,186 @@
 ---
-title: "Kết Hợp Tất Cả"
+title: Ghép nối toàn bộ hệ thống
 ---
 
 (sec-pipt-vi)=
-## Mục Tiêu Học Tập
+## Mục tiêu học tập
 
-* So sánh và đối chiếu thuật ngữ của caches và virtual memory.
-* Truy theo các bước truy cập memory hierarchy khi chúng ta giả định physically indexed, physically tagged caches.
-* Sử dụng AMAT để động viên tại sao thiết kế hệ thống cho page fault rate cực thấp lại quan trọng cho hiệu năng.
+- So sánh thuật ngữ giữa cache và virtual memory.
+- Truy vết từng bước truy cập bộ nhớ trong hệ thống dùng physically indexed, physically tagged cache.
+- Dùng công thức AMAT để thấy rõ tại sao page fault rate phải cực kỳ thấp.
 
-::::{note} 🎥 Video Bài Giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/TO_oTALe3KM
-:width: 100%
-:title: "[CS61C FA20] Lecture 30.4 - Virtual Memory II: VM Performance"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 30.4 - Virtual Memory II: VM Performance\""} https://www.youtube.com/embed/TO_oTALe3KM
 :::
-
 ::::
 
-Cuối cùng, _cuối cùng_ chúng ta đã sẵn sàng xem xét truy cập đến full memory hierarchy. Memory hierarchy này cải thiện hiệu năng như thế nào?
+Cuối cùng thì cũng đến lúc nhìn vào bức tranh toàn cảnh — toàn bộ memory hierarchy hoạt động cùng nhau. Hệ thống này mang lại hiệu năng như thế nào?
 
-:::{figure} images/memory-hierarchy-full.png
-:label: fig-memory-hierarchy-full-vi
-
-Full memory hierarchy. Bây giờ, chúng ta xem xét truy cập đến memory caches, main memory (primary storage), và disk (secondary storage).
+:::{figure #fig-memory-hierarchy-full-vi} images/memory-hierarchy-full.png
+Toàn bộ memory hierarchy: từ CPU qua cache, đến main memory, rồi xuống disk.
 :::
 
-## Virtual Memory và Caches
+## So sánh Virtual Memory và Cache
 
-Virtual memory và caches khó làm việc cùng nhau vì chúng không sử dụng cùng thuật ngữ, cũng không được triển khai tương tự. Virtual memory là khái niệm lịch sử được tạo ra từ hạn chế của memory nhỏ; khái niệm này có trước caches, được xây dựng để làm cho hiệu năng nhanh. Tuy nhiên, cả hai đều là các tầng trong memory hierarchy.
+Virtual memory và cache có nhiều điểm tương đồng nhưng cũng khác biệt đáng kể. Virtual memory ra đời từ thời bộ nhớ còn đắt đỏ và hạn chế; cache ra đời sau, nhằm tăng tốc độ truy cập. Dù vậy, cả hai đều là các tầng trong memory hierarchy.
 
-Để so sánh virtual memory với caches, hãy xem xét một cái nhìn ngang của memory hierarchy trong @fig-memory-hierarchy-horizontal.
+Hãy nhìn memory hierarchy theo chiều ngang như @fig-memory-hierarchy-horizontal để so sánh.
 
-:::{figure} images/memory-hierarchy-horizontal.png
-:label: fig-memory-hierarchy-horizontal-vi
-
-Các tầng của hierarchy bên trái gần CPU hơn và truy cập nhanh hơn; khi chúng ta di chuyển sang phải, các modules càng xa CPU và truy cập chậm hơn nhiều.
+:::{figure #fig-memory-hierarchy-horizontal-vi} images/memory-hierarchy-horizontal.png
+Càng bên trái càng gần CPU và càng nhanh; càng bên phải càng xa và càng chậm.
 :::
 
-**Thuật ngữ: Memory units**. Blocks, pages, words, bytes đều là các đơn vị trong memory hierarchy. Trong @fig-memory-hierarchy-horizontal ở trên:
+**Đơn vị bộ nhớ khác nhau:**
 
-* **Caches** copy _blocks_ (hoặc lines) từ main memory. Trên [hệ thống hiện đại](#block-cache-size), blocks là 64B hoặc 128B.
-* **Memory** được tổ chức thành _pages_. Các pages này được copy từ disk. Trên [hệ thống](#code-hive-memory) [hiện đại](#code-m4-memory), pages là 4-16 KiB.
+- **Cache** làm việc với _block_ (hay _line_) — thường 64B hoặc 128B trên [hệ thống hiện đại](#block-cache-size).
+- **Virtual memory** làm việc với _page_ — thường 4–16 KiB trên [các](#code-hive-memory) [hệ thống](#code-m4-memory) hiện đại.
 
-**Bản sao dữ liệu**. Nhớ những gì chúng ta đã học khi lần đầu khám phá các tầng khác của memory hierarchy trong [phần trước](#sec-memory-hierarchy-copy):
+**Dữ liệu được sao chép qua các tầng.** Nhớ lại từ [phần trước](#sec-memory-hierarchy-copy):
 
-```{embed} #sec-memory-hierarchy-copy
-```
-
-* **Caches** là bản sao quick-access của data trong main memory.
-* **Main memory** là bản sao "quick"-access của data trên disk.
-* Trong @fig-memory-hierarchy-copy, 
-
-:::{figure} images/memory-hierarchy-copy.png
-:label: fig-memory-hierarchy-copy-vi
-
-🙂 data trong L1 cache cũng có sẵn trong một block của L2 cache, trên physical page của main memory, và trên disk page.
+:::{embed} #sec-memory-hierarchy-copy
 :::
 
-Nhớ lại từ [phần trước](#sec-page-table-vi), page tables **không có data**; chúng giúp dịch addresses và hỗ trợ [demand paging](#sec-demand-paging-vi). 
+- **Cache** là bản sao nhanh của dữ liệu trong main memory.
+- **Main memory** là bản sao "nhanh" của dữ liệu trên disk.
 
-:::{figure} images/memory-hierarchy-pt.png
-:label: fig-memory-hierarchy-pt-vi
-
-Với demand paging, pages trên disk được tải vào memory chỉ khi cần bởi process. Vị trí của mỗi page được theo dõi bởi status bits trong page table—ở đây, valid bit trong mỗi page table entry, kết hợp với physical page number (nếu valid bit được set).
+:::{figure #fig-memory-hierarchy-copy-vi} images/memory-hierarchy-copy.png
+🙂 Một byte dữ liệu trong L1 cache cũng tồn tại trong L2 cache, trong main memory, và trên disk.
 :::
 
-So sánh đầy đủ của hai phần này của memory hierarchy trong @tab-vm-vs-caches.
+Còn page table thì khác — nó **không chứa dữ liệu chương trình**. Page table chỉ lưu ánh xạ địa chỉ và hỗ trợ cơ chế [demand paging](#sec-demand-paging-vi).
 
-:::{table} Thuật ngữ của virtual memory vs. caches.
-:label: tab-vm-vs-caches-vi
-
-| Tính năng | Caches | Virtual Memory |
-| :--- | :--- | :--- |
-| **Trong memory hierarchy** | Caches ↔ Memory | Memory ↔ Disk |
-| **Memory unit** | Line hoặc Block (~64 bytes) | Page (~4096 bytes) |
-| **Miss** | Cache Miss | Page Fault |
-| **Associativity** | Direct-mapped, N-way set associative, fully associative | "Fully associative" (vị trí được xác định bởi OS) |
-| **Replacement policy** | Least-recently-used (LRU) hoặc random | LRU (phổ biến nhất), FIFO, hoặc random |
-| **Write policy** | Write-through hoặc write-back | Write-back |
-
+:::{figure #fig-memory-hierarchy-pt-vi} images/memory-hierarchy-pt.png
+Với demand paging, page chỉ được tải từ disk vào memory khi tiến trình thực sự cần. Page table theo dõi page nào đang ở đâu qua valid bit và physical page number.
 :::
 
-@tab-vm-vs-caches ở trên không bao gồm thuật ngữ cho TLB, là cache của chúng ta cho address translations. Để phân biệt misses trong TLB với những cái trong memory caches, chúng ta sử dụng thuật ngữ: TLB hit, TLB miss.
+Bảng @tab-vm-vs-caches tóm tắt sự khác biệt:
 
-## Physically Indexed, Physically Tagged Caches
-
-Chúng ta muốn kết hợp mọi thứ: memory caches, TLB, page tables, disks—đủ thứ! Nhưng thứ tự chúng ta đặt mọi thứ như thế nào? Xem xét các câu hỏi sau khi bạn nhìn vào @fig-pipt-cloud:
-
-* Cache có thể giữ requested data nếu corresponding page không ở trong main memory không?
-* Khi nào chúng ta nên dịch virtual addresses?
-* Trên một memory reference, chúng ta nên truy cập cái gì trước?
-
-:::{figure} images/pipt-cloud.png
-:label: fig-pipt-cloud-vi
-:width: 100%
-Kết hợp tất cả: thứ tự chúng ta truy cập mọi thứ là gì? Kịch bản này giả định một tầng caches.
+:::{table #tab-vm-vs-caches-vi} So sánh cache và virtual memory.
+| Đặc điểm            | Cache                                                  | Virtual Memory                      |
+| :------------------ | :----------------------------------------------------- | :---------------------------------- |
+| **Nằm giữa**        | CPU ↔ Memory                                           | Memory ↔ Disk                       |
+| **Đơn vị**          | Block (\~64 byte)                                      | Page (\~4 KiB)                      |
+| **Khi không có**    | Cache miss                                             | Page fault                          |
+| **Cách đặt vị trí** | Direct-mapped, set associative, hoặc fully associative | "Fully associative" (OS quyết định) |
+| **Thay thế entry**  | LRU hoặc random                                        | LRU (phổ biến), FIFO, hoặc random   |
+| **Chính sách ghi**  | Write-through hoặc write-back                          | Luôn write-back                     |
 :::
 
-Các thiết kế phức tạp hơn tồn tại, nhưng trong class này chúng ta giả định **physically indexed, physically tagged (PIPT) caches**. Trong @fig-pipt, fully associative TLB sử dụng virtual page number để xây dựng tag, [^tlb-tio]. Ngược lại, memory cache sử dụng physical address để xây dựng tag và index của nó, và cache được indexed qua physical index này. Lưu ý rằng page offset và block offsets có kích thước khác nhau, vì blocks nhỏ hơn pages.
+Bảng trên chưa nhắc đến TLB — cache riêng cho ánh xạ địa chỉ. Ta phân biệt bằng thuật ngữ: TLB hit, TLB miss.
 
-[^tlb-tio]: Trong low-associativity TLBs, virtual page number được chia thành TLB tag và TLB index; sau đó, TLB được indexed bởi "virtual index" này.
+## Cache dùng địa chỉ vật lý (PIPT)
 
-:::{figure} images/pipt.png
-:label: fig-pipt-vi
-:width: 100%
-Physically indexed, physically tagged caches.
+Giờ ta muốn ghép tất cả lại: TLB, page table, memory cache, disk. Nhưng sắp xếp thế nào? Hãy suy nghĩ về các câu hỏi sau khi nhìn vào @fig-pipt-cloud:
+
+- Cache có thể chứa dữ liệu của page chưa được tải vào memory không?
+- Nên dịch địa chỉ trước hay sau khi truy cập cache?
+- Thứ tự truy cập các thành phần là gì?
+
+:::{figure #fig-pipt-cloud-vi width="100%"} images/pipt-cloud.png
+Ghép nối tất cả: thứ tự truy cập ra sao? (Giả sử chỉ có một tầng cache)
 :::
 
-Thiết kế PIPT cache xác định thứ tự truy cập như trong @fig-pipt-full:
+Có nhiều cách thiết kế, nhưng trong môn này ta dùng **physically indexed, physically tagged (PIPT) cache** — cache được đánh chỉ mục và gắn tag bằng địa chỉ vật lý.
 
-1. **Address translation**: Trước tiên dịch virtual address thành physical address.
-2. **Data access**: Sử dụng physical address để truy cập data trong memory hierarchy.
+Trong @fig-pipt: TLB dùng virtual page number làm tag.[^tlb-tio] Còn memory cache dùng địa chỉ vật lý cho cả tag lẫn index. Lưu ý: page offset và block offset có độ dài khác nhau vì block nhỏ hơn page nhiều.
 
-:::{figure} images/pipt-full.png
-:label: fig-pipt-full-vi
-:width: 100%
-Với PIPT caches, address translation xảy ra trước. Kịch bản memory này giả định một tầng caches.
+[^tlb-tio]: Với TLB low-associativity, VPN được tách thành TLB tag và TLB index.
+
+:::{figure #fig-pipt-vi width="100%"} images/pipt.png
+Cấu trúc PIPT cache: dùng địa chỉ vật lý để đánh chỉ mục và so tag.
 :::
 
-:::{note} Giải thích của @fig-pipt-full:
+Với PIPT cache, thứ tự truy cập như @fig-pipt-full:
 
-Một process yêu cầu data tại một virtual address (VA) cho trước.
+1. **Dịch địa chỉ trước**: Chuyển địa chỉ ảo thành địa chỉ vật lý.
+2. **Lấy dữ liệu sau**: Dùng địa chỉ vật lý để truy cập cache/memory.
 
-**Address translation**: Dịch virtual address thành physical address.
-
-1. Truy cập **translation lookaside buffer** (thực hiện bởi memory manager) để xem virtual page number tương ứng có được dịch gần đây không.
-    * Khi TLB hit: (Xem bước tiếp theo.)
-    * Khi TLB miss:
-      * Thực hiện **page table walk** để truy cập page table trong memory.
-      * Nếu có **page fault** vì corresponding page table entry invalid, tải page từ disk.
-      * Tại một thời điểm nào đó, ghi correct address translation từ page table entry này vào TLB.
-1. Xây dựng physical address sử dụng physical page number từ corresponding TLB entry.
-
-**Data access**: Truy cập data tại physical address trong memory hierarchy và trả về cho process.
-
-1. Truy cập **cache** để xem data với physical address này có phải là block trong cache không. Với set-associative và direct-mapped caches, chia physical address thành physical tag, physical index, và block offset.[^pipt]
-    * Khi cache hit: (Xem bước tiếp theo.)
-    * Khi cache miss: Đi đến memory. Xem footnote cho multi-level caches.[^multi-level]
-1. Truy cập **memory** để copy block vào cache.
-1. Trả về requested data cho process.
-
-[^pipt]: Thường, physical index và tag bao gồm physical page number.
-
-[^multi-level]: Nếu có nhiều levels của caches, coi tất cả như một phần của block "Cache" trong @fig-pipt-full và giả định chúng đều là physically indexed, physically tagged. Nếu có miss trong higher-level cache, đi đến lower level of cache. Nếu lowest-level cache miss, thì đi đến memory và lấy block cho lowest-level cache, sau đó copy block vào second-lowest-level cache, v.v.
-
+:::{figure #fig-pipt-full-vi width="100%"} images/pipt-full.png
+Với PIPT cache, phải dịch địa chỉ trước rồi mới truy cập cache. (Giả sử một tầng cache)
 :::
 
-## Nhìn Lại AMAT: Ảnh Hưởng của Paging
+:::{note} Chi tiết từng bước
+Tiến trình yêu cầu dữ liệu tại địa chỉ ảo (VA).
 
-:::{note} Ôn lại AMAT
+**Bước 1 — Dịch địa chỉ:**
 
-Ôn lại phần của chúng ta về [Average Memory Access Time](#sec-amat).
+1. Tra **TLB** xem có ánh xạ sẵn không.
+   - TLB hit → Có rồi, sang bước 2.
+   - TLB miss → Phải làm **page table walk**: đọc page table trong memory.
+     - Nếu entry hợp lệ → Lấy PPN, cập nhật TLB, sang bước 2.
+     - Nếu entry không hợp lệ (**page fault**) → Tải page từ disk, cập nhật page table, cập nhật TLB, rồi sang bước 2.
+2. Ghép PPN với offset để ra địa chỉ vật lý.
 
+**Bước 2 — Lấy dữ liệu:**
+
+1. Tra **cache** xem có dữ liệu không (dùng địa chỉ vật lý để tính tag và index).[^pipt]
+   - Cache hit → Trả dữ liệu về, xong.
+   - Cache miss → Đi vào memory.[^multi-level]
+2. Đọc block từ **memory**, copy vào cache.
+3. Trả dữ liệu về cho tiến trình.
+
+[^pipt]: Tag và index thường lấy từ physical page number.
+
+[^multi-level]: Nếu có nhiều tầng cache (L1, L2, L3...): miss ở tầng trên thì đi xuống tầng dưới; miss ở tầng cuối mới đi vào memory.
 :::
 
-Ở mức high-level, xem @tab-amat-cache-vm.
+## Hiệu năng: Page fault đắt đến mức nào?
 
-:::{table} Memory hierarchy metrics (ôn lại [thuật ngữ](#tab-cache-terminology)): Hit rate, hit time, miss rate, và miss penalty. Chúng ta bỏ qua TLB để đơn giản trong việc tính AMAT, nhưng độc giả nâng cao có thể thử kết hợp nó.
-:label: tab-amat-cache-vm-vi
-
-| Tính năng | Cache | Virtual Memory |
-| :-- | :-- | :-- |
-| Đơn vị | Block (32-64 B) | Page (4-16 KiB) |
-| Miss rate | 1% đến 20% | 0.001% |
-| Hit time | ≈ 1 cycle | ≈ 100 cycles |
-| Miss penalty | ≈ 100 cycles | ≈ 5M cycles |
-
+:::{note} Nhắc lại AMAT
+Xem lại công thức [Average Memory Access Time](#sec-amat) nếu cần.
 :::
 
-Hãy tính AMAT cho một ví dụ cụ thể. Giả sử chúng ta có các tham số sau (không có TLB):
+Bảng @tab-amat-cache-vm so sánh các chỉ số giữa cache và virtual memory:
 
-* L1 cache: Hit time 1 cycle, hit rate 95%
-* L2 cache: Hit time 10 cycles, hit rate 60% (của L1 misses)
-* DRAM: Hit time 200 cycles, với một hit rate nào đó
-* Disk: 20,000,000 clock cycles.
+:::{table #tab-amat-cache-vm-vi} So sánh chỉ số hiệu năng (bỏ qua TLB để đơn giản).
+| Chỉ số       | Cache           | Virtual Memory   |
+| :----------- | :-------------- | :--------------- |
+| Đơn vị       | Block (32–64 B) | Page (4–16 KiB)  |
+| Miss rate    | 1% – 20%        | 0,001%           |
+| Hit time     | \~1 chu kỳ      | \~100 chu kỳ     |
+| Miss penalty | \~100 chu kỳ    | \~5 triệu chu kỳ |
+:::
 
-Lưu ý rằng với 2 GHz clock, 200 cycles là 100 ns, và 20,000,000 cycles là 10 ms.
+Hãy tính AMAT cho một ví dụ cụ thể. Giả sử (không có TLB):
 
-Giả sử chúng ta chỉ có DRAM và không bao giờ truy cập disk. Average memory access time trong trường hợp này là $AMAT_{no}$ bên dưới:
+- L1 cache: hit time 1 chu kỳ, hit rate 95%
+- L2 cache: hit time 10 chu kỳ, hit rate 60% (trong số các L1 miss)
+- DRAM: 200 chu kỳ
+- Disk: 20 triệu chu kỳ
+
+(Với clock 2 GHz: 200 chu kỳ ≈ 100 ns, 20 triệu chu kỳ ≈ 10 ms)
+
+**Trường hợp không có paging** (không bao giờ truy cập disk):
 
 ```{math}
 \begin{aligned}
-AMAT_{no} &= 1 + 0.05 \times (\text{L1 miss penalty}) \\
-&= 1 + 0.05 \times (10 + 0.40 \times (\text{L2 miss penalty})) \\
-&= 1 + 0.05 \times 10 + 0.05 \times 0.40 \times 200 \\
-&= 5.5 \text{ clock cycles}
+AMAT_{không} &= 1 + 0{,}05 \times (10 + 0{,}40 \times 200) \\
+&= 1 + 0{,}05 \times 10 + 0{,}05 \times 0{,}40 \times 200 \\
+&= 5{,}5 \text{ chu kỳ}
 \end{aligned}
 ```
 
-Với paging, tức là, disk access, định nghĩa rate $R$ là "hit rate" của chúng ta đến memory. Tương đương, $1-R$ là probability của page fault. AMAT trở thành:
+**Trường hợp có paging:** Gọi $ R $ là xác suất page có trong memory (không page fault). Khi đó $1-R\$ là xác suất page fault.
 
 ```{math}
 \begin{aligned}
-AMAT &= 1 + 0.05 \times 10 + 0.05 \times 0.40 \times (200 + (1 - R) \times 20,000,000) \\
-&= AMAT_{no} + (0.05 \times 0.40 \times (1 - R) \times 20,000,000)
+AMAT &= 5{,}5 + 0{,}05 \times 0{,}40 \times (1 - R) \times 20.000.000 \\
+&= 5{,}5 + 400.000 \times (1 - R)
 \end{aligned}
 ```
 
-Factor thứ hai là performance cost tỉ lệ với hiệu năng của hệ thống demand paging. Chúng ta đã đề cập ở trên trong @tab-amat-cache-vm rằng miss rate cho VM là 0.001%. Đây là page fault rate, $1 - R$. $1 - R$ = 0.001% = 0.00001 có vẻ như một rate nhỏ, nhưng chúng ta có thể thấy nhanh chóng AMAT bùng nổ với rates cao hơn:
+Ta đã nói miss rate của VM chỉ khoảng 0,001%. Con số này trông rất nhỏ, nhưng hãy xem AMAT thay đổi thế nào:
 
-* $R = 99.9999\%$:
-  $$ AMAT = 5.5+(0.02 \times (.000001) \times 20,000,000)
-  = 5.9 \text{ cycles}$$
-* $R = 99.9\%$:
-  $$ AMAT = 5.5+(0.02 \times (.001) \times 20,000,000)
-  = 405.5 \text{ cycles}$$
-* $R = 99\%$:
-  $$ AMAT = 5.5+(0.02 \times (.01) \times 20,000,000)
-  = 4005.5 \text{ cycles}$$
+| $ R $ (hit rate) | Page fault rate | AMAT             |
+| :--------------- | :-------------- | :--------------- |
+| 99,9999%         | 0,0001%         | **5,9** chu kỳ   |
+| 99,9%            | 0,1%            | **405** chu kỳ   |
+| 99%              | 1%              | **4.006** chu kỳ |
 
-Cái cuối trong số này chậm hơn khoảng 680 lần so với cái đầu tiên. Đó thực sự, thực sự, THỰC SỰ chậm...!
+Từ 5,9 lên 4.006 — **chậm đi gần 700 lần** chỉ vì page fault rate tăng từ 0,0001% lên 1%!
 
-Với phân tích này, chúng tôi hy vọng đã thuyết phục bạn **tốn kém** thế nào page faults, và tại sao chuyển sang software với OS để xác định page placement và replacement trong memory rất đáng giá.
+Qua phân tích này, ta thấy rõ: **page fault cực kỳ đắt đỏ**. Đó là lý do OS phải dùng các thuật toán phức tạp (LRU, v.v.) để quyết định page nào giữ lại, page nào đẩy ra disk — dù tốn công sức nhưng hoàn toàn xứng đáng.
 
-Đó kết thúc virtual memory và khám phá của chúng ta về memory hierarchy! Chúc mừng!!!
+---
+
+Vậy là kết thúc hành trình khám phá memory hierarchy! Từ cache đến virtual memory, từ TLB đến page table — tất cả phối hợp với nhau để tạo nên ảo tưởng về một bộ nhớ vừa nhanh vừa lớn. Chúc mừng bạn đã đi đến đây! 🎉

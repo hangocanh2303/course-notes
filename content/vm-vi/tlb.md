@@ -1,241 +1,180 @@
 ---
-title: "Translation Lookaside Buffer"
-short_title: "TLB"
+title: Translation Lookaside Buffer
+short_title: TLB
 ---
 
 (sec-tlb-vi)=
-## Mục Tiêu Học Tập
+## Mục tiêu học tập
 
-* Xác định hai lần truy cập đến memory hierarchy systems trong các hệ thống virtual memory: address translation và data access.
-* Mô tả TLB và cách sử dụng của nó. Liệt kê các tham số hợp lý cho TLB.
-* Định nghĩa page table walk.
-* So sánh hiệu năng address translation với TLB.
+- Hiểu rằng mỗi lần truy cập bộ nhớ trong hệ thống virtual memory gồm hai bước: dịch địa chỉ và lấy dữ liệu.
+- Giải thích TLB là gì, hoạt động ra sao, và các thông số thiết kế phổ biến.
+- Giải thích page table walk là gì.
+- So sánh tốc độ dịch địa chỉ khi có và không có TLB.
 
-::::{note} 🎥 Video Bài Giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/FAonDF1VgUQ
-:width: 100%
-:title: "[CS61C FA20] Lecture 30.2 - Virtual Memory II: Translation Lookaside Buffers (TLB)"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 30.2 - Virtual Memory II: Translation Lookaside Buffers (TLB)\""} https://www.youtube.com/embed/FAonDF1VgUQ
 :::
-
 ::::
 
-::::{note} 🎥 Video Bài Giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/eVIsejli9hU
-:width: 100%
-:title: "[CS61C FA20] Lecture 30.3 - Virtual Memory II: TLBs in Datapath"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 30.3 - Virtual Memory II: TLBs in Datapath\""} https://www.youtube.com/embed/eVIsejli9hU
 :::
-
 ::::
 
+Quay lại vấn đề [dịch địa chỉ](#block-address-translation-vi) đã bàn ở [phần trước](#sec-vm-address-translation-vi). Page table có thể lên tới 1 MiB, trong khi L1 cache chỉ có 128 KiB — rõ ràng page table không thể nằm gọn trong cache mà phải ở ngoài memory.
 
-Xem xét [address translation](#block-address-translation-vi) đã thảo luận trong [phần trước](#sec-vm-address-translation-vi). Nếu chúng ta có page table 1-MiB và L1 cache 128-KiB, page table phải được lưu trong memory, không phải trong cache.
+:::{warning .block-vm-two-mem-access-vi} Hai lần truy cập bộ nhớ
+Với virtual memory, chỉ một lệnh load (hoặc store) thôi cũng đòi hỏi **hai lần** đi vào memory hierarchy:
 
-:::{warning} Truy cập memory hierarchy
-:class: block-vm-two-mem-access-vi
+1. **Dịch địa chỉ**: Tra cứu physical page number để chuyển địa chỉ ảo thành địa chỉ vật lý.
 
-Với virtual memory, một instruction load (hoặc store) đơn lẻ yêu cầu **hai lần truy cập** đến memory hierarchy:
+2. **Lấy dữ liệu**: Đọc (hoặc ghi) dữ liệu từ physical page trong main memory.
 
-1. **Address translation**. Dịch virtual address thành physical address bằng cách tra cứu physical page number tương ứng.
-
-1. **Data access**: Đọc (hoặc ghi) physical page trong main memory.
-
-**Thiết kế cho hiệu năng**: Một thiết kế tốt của hệ thống virtual memory nên nhanh (~1 clock cycle) và hiệu quả về không gian. Mỗi instruction/data access cần address translation.
-
+**Yêu cầu về hiệu năng**: Hệ thống virtual memory phải vừa nhanh (\~1 chu kỳ) vừa tiết kiệm bộ nhớ. Mỗi lần CPU cần instruction hay data đều phải qua bước dịch địa chỉ.
 :::
 
-## Page Table Walks
+## Page table walk
 
-Hiện tại, chúng ta phải thực hiện một **page table walk**, có nghĩa là chúng ta phải truy cập page table để lấy physical page number cho address translation.[^page-table-walk] Nhớ rằng page table của current process được đặt trong main memory. Vì page tables được đặt trong memory (@fig-page-table-process-access), chúng ta phải truy cập main memory **hai lần**. Điều này mất vài trăm cycles!
+Với thiết kế hiện tại, mỗi lần dịch địa chỉ ta phải làm một việc gọi là **page table walk** — tức là đi vào memory để đọc page table và lấy physical page number.[^page-table-walk] Page table nằm trong main memory (@fig-page-table-process-access), nên ta phải truy cập main memory **hai lần** cho một lệnh load/store duy nhất. Tốn hàng trăm chu kỳ chỉ để đọc một giá trị!
 
-[^page-table-walk]: Thuật ngữ "walk" có ý nghĩa hơn với hierarchical page tables, nơi nhiều tầng page tables được truy cập trên mỗi address translation. Hierarchical page tables nằm ngoài phạm vi của course này.
+[^page-table-walk]: Từ "walk" (đi bộ) có ý nghĩa rõ hơn khi dùng hierarchical page table — lúc đó phải "đi" qua nhiều tầng page table. Hierarchical page table nằm ngoài phạm vi môn học.
 
-:::{figure} images/page-table-process-access.png
-:label: fig-page-table-process-access-vi
-:width: 80%
-
-Trong address translation, có thể có hai lần truy cập memory trên mỗi load hoặc store instruction.
+:::{figure #fig-page-table-process-access-vi width="80%"} images/page-table-process-access.png
+Mỗi lệnh load/store có thể phải truy cập memory hai lần: một lần để dịch địa chỉ, một lần để lấy dữ liệu.
 :::
 
-Để giảm thiểu performance penalty, chúng ta có hai tùy chọn để tăng tốc tận dụng **cache**:
+Làm sao giảm được chi phí này? Dùng **cache**! Có hai chỗ cần tối ưu:
 
-1. **Address translation**: Sử dụng cache cho các page table entries được sử dụng thường xuyên hoặc gần đây.
-1. **Data access**: Copy blocks từ main memory vào cache.
+1. **Dịch địa chỉ**: Lưu lại các ánh xạ địa chỉ hay dùng để khỏi phải đọc page table mỗi lần.
+2. **Lấy dữ liệu**: Copy dữ liệu từ main memory vào cache như bình thường.
 
-Để giải quyết cái sau, xem unit về [caches](#sec-cache-terminology) và [phần tiếp theo](#sec-pipt-vi). Để giải quyết cái trước, trong phần này chúng ta giới thiệu **translation lookaside buffer**.
+Vấn đề thứ hai đã được giải quyết ở phần [cache](#sec-cache-terminology) và [phần tiếp theo](#sec-pipt-vi). Còn vấn đề thứ nhất — ta sẽ dùng một bộ nhớ đệm đặc biệt gọi là **Translation Lookaside Buffer**.
 
-## Translation Lookaside Buffer
+## Translation Lookaside Buffer là gì?
 
-**Translation lookaside buffer** (TLB), hoặc **translation buffer**, cache các address translations, tức là, các ánh xạ VPN-PPN. Nó thường là hardware riêng biệt với memory caches và (giống như memory caches) được lưu gần CPU.
+**Translation Lookaside Buffer** (TLB) là một bộ nhớ đệm chuyên lưu các ánh xạ địa chỉ (từ VPN sang PPN). Nó là phần cứng riêng, không phải memory cache, và được đặt ngay cạnh CPU để truy cập thật nhanh.
 
-Như được hiển thị trong @fig-tlb-page-table, TLB lưu một subset của address translations cho page table của current process. TLB tận dụng locality và lưu các translations được truy cập gần đây.
+@fig-tlb-page-table minh họa: TLB chỉ giữ một phần nhỏ các ánh xạ từ page table của tiến trình đang chạy — cụ thể là những ánh xạ vừa được dùng gần đây (tận dụng locality).
 
-:::{figure} images/tlb-page-table.png
-:label: fig-tlb-page-table-vi
-:width: 100%
-Translation Lookaside Buffer (TLB) lưu một subset của address translations.
+:::{figure #fig-tlb-page-table-vi width="100%"} images/tlb-page-table.png
+TLB lưu một phần nhỏ các ánh xạ địa chỉ từ page table.
 :::
 
-:::{hint} Kiểm tra Nhanh
-
+:::{hint} Kiểm tra nhanh
 **Đúng hay Sai?** TLB là một loại cache.
-
 :::
 
-:::{note} Hiện Giải Thích
-:class: dropdown
-
-**Đúng**. TLB (về mặt khái niệm) là cache vì nó lưu một **subset** của thông tin nằm trong tầng thấp hơn của memory hierarchy. Ở đây, thông tin TLB lưu là subset của VPN-PPN translations trong page table (không giống memory caches, lưu subset của data trong main memory).
-
+:::{note .dropdown} Giải thích
+**Đúng**. TLB đúng là cache — nó lưu một **phần nhỏ** thông tin từ tầng thấp hơn của memory hierarchy. Chỉ khác là TLB lưu ánh xạ địa chỉ (VPN → PPN) thay vì lưu dữ liệu chương trình như memory cache.
 :::
 
-**TLB Reach** là số virtual addresses có thể được dịch ngay lập tức bởi TLB. Nói cách khác, nó là kích thước của virtual address space (rời nhau) lớn nhất có thể có thể được xác định bởi các entries cho trước trong TLB:
+**TLB Reach** là tổng dung lượng bộ nhớ ảo mà TLB có thể "che phủ" — tức là số địa chỉ ảo có thể dịch ngay mà không cần đi vào memory:
 
 ```{math}
-\text{TLB reach} = \text{\# TLB entries} \times \text{Page size}
+\text{TLB reach} = \text{Số entry trong TLB} \times \text{Kích thước page}
 ```
 
-Nếu TLB "hits", thì không có page table walk xảy ra, có nghĩa là chúng ta tránh truy cập memory khi address translation. Thiết kế TLB phổ biến:
+Khi TLB "hit", ta có ngay PPN mà không cần page table walk — tiết kiệm được một lần truy cập memory. Các thông số thiết kế TLB phổ biến:
 
-* 32-128 entries
-* [Fully associative](#sec-fully-associative-policy), [^tlb-tio] tăng TLB reach bằng cách giảm thiểu các entries xung đột.
-* FIFO hoặc random replacement policy
+- 32–128 entry
+- [Fully associative](#sec-fully-associative-policy),[^tlb-tio] giúp tối đa hóa TLB reach và giảm xung đột
+- Thay thế entry theo FIFO hoặc random
 
-[^tlb-tio]: Trong course này, chúng ta sẽ giả định TLB là fully associative. Tuy nhiên, trong thực tế, một số thiết kế TLB là set associative. Trong các trường hợp này, Virtual Page Number được chia thành TLB tag và TLB index: cái sau được sử dụng để xác định index của set; cái trước được sử dụng để xác định way khớp trong set. Thiết kế TLB low-associativity này có thể hỗ trợ các optimizations khác trong address translation; xem P&H _Computer Architecture_ và các courses sau để biết chi tiết.
+[^tlb-tio]: Trong môn này ta giả định TLB là fully associative. Thực tế một số TLB dùng set associative — khi đó VPN được tách thành TLB tag và TLB index để xác định set và way. Chi tiết xem trong P\&H _Computer Architecture_ hoặc các môn học sau.
 
-:::{warning} Một TLB cho mỗi core
-:label: block-tlb-flush-vi
+:::{warning #block-tlb-flush-vi} Mỗi core chỉ có một TLB
+Mỗi core có đúng một TLB, nhưng mỗi tiến trình lại có page table riêng. Vậy khi OS chuyển đổi giữa các tiến trình ([context switch](#sec-context-switch)), TLB xử lý thế nào?
 
-Chỉ có một TLB cho mỗi core ("the" TLB), nhưng có một page table cho mỗi process. Nhớ lại rằng nhiều processes có thể chạy đồng thời qua OS [context switches](#sec-context-switch). TLB có thể được sử dụng hiệu quả bởi các processes khác nhau như thế nào?
+**Cách đơn giản**: Mỗi lần chuyển tiến trình, OS xóa sạch TLB (đánh dấu tất cả entry là invalid). Hardware đơn giản, nhưng tiến trình mới phải "làm nóng" TLB từ đầu — ban đầu sẽ miss liên tục.
 
-**Đơn giản**: Khi OS thực hiện context switch để chạy process khác, OS flushes tất cả TLB bằng cách invalidating các entries của nó. Cách tiếp cận này giữ TLB hardware đơn giản. Tuy nhiên, sau context switch, currently running process sẽ cần repopulate TLB, sẽ incur misses do address translation.
-
-**Phức tạp hơn**: TLB cũng có thể theo dõi process ID (PID) tương ứng với mỗi TLB entry. Trong address translation, cả process ID và virtual page number phải được kiểm tra với các giá trị tương ứng trong TLB entry. Điều này làm phức tạp hardware. Tuy nhiên, ít TLB misses hơn có thể xảy ra khi process context switch, vì TLB không còn bị flushed.
+**Cách phức tạp hơn**: TLB lưu thêm process ID (PID) cho mỗi entry. Khi tra cứu, phải khớp cả VPN lẫn PID. Hardware phức tạp hơn, nhưng không cần xóa TLB khi chuyển tiến trình — các entry cũ vẫn dùng được nếu tiến trình đó chạy lại.
 :::
 
-## Address Translation với TLB
+## Ba kịch bản dịch địa chỉ
 
+Giờ ta có TLB — một loại "cache" cho bước dịch địa chỉ. Hãy xem nó giúp ích thế nào qua kịch bản minh họa trong @fig-tlb-case0-setup. Lưu ý: **không có memory cache** — mọi truy cập dữ liệu đều đi thẳng vào memory.
 
-
-Chúng ta bây giờ đã giới thiệu một loại "cache" vào hệ thống virtual memory: TLB. Hiệu quả này tăng tốc address translation, là cái đầu tiên trong hai lần truy cập memory hierarchy.
-
-Hãy tập trung vào hiệu năng của address translation bằng cách xem xét kịch bản toy trong @fig-tlb-case0-setup. Lưu ý rằng **không có memory cache**, tức là tất cả data accesses phải đi đến memory.
-
-:::{figure} images/tlb-case0-setup.png
-:label: fig-tlb-case0-setup-vi
-
-Memory hierarchy layout cho kịch bản này. Page tables và subset của pages cho cả hai processes (firefox và intellij) được lưu trong memory. Các pages khác ở trên disk. Có TLB. Không có memory cache.
+:::{figure #fig-tlb-case0-setup-vi} images/tlb-case0-setup.png
+Bố cục hệ thống: Page table và một số page của hai tiến trình (Firefox và IntelliJ) nằm trong memory; các page còn lại ở trên disk. Có TLB nhưng không có memory cache.
 :::
 
-Firefox, currently active process, yêu cầu data @ địa chỉ `0x00004ABC`:
+Firefox đang chạy và cần dữ liệu tại địa chỉ `0x00004ABC`:
 
-* Virtual page number (VPN) liên kết với virtual address này là `4`.
-* Physical page number (PPN) là `0x8C121D`.
-* Physical address của data là `0x8C121DABC` trên page với base address `0x8C121D000`.
-* Data là màu cam (giả sử màu cam vừa trong, giả sử, một memory word).
+- Virtual page number (VPN) = `4`
+- Physical page number (PPN) = `0x8C121D`
+- Địa chỉ vật lý đầy đủ = `0x8C121DABC` (nằm trên page có địa chỉ gốc `0x8C121D000`)
+- Dữ liệu cần lấy được tô màu cam (giả sử vừa một word)
 
-Hãy so sánh ba trường hợp để dịch requested virtual address.[^tlb-case0] Chuyển đổi các tabs.
+Ta sẽ xem ba trường hợp có thể xảy ra.[^tlb-case0] Chuyển qua các tab để theo dõi.
 
-[^tlb-case0]: TLB trong kịch bản của chúng ta theo dõi PID tương ứng với mỗi TLB entry. Trong @fig-tlb-case1-tlb-hit và các hình liên quan, entry được tô xám có PID của intellij; các entries khác đều có PID của firefox (currently running process).
+[^tlb-case0]: TLB trong kịch bản này có lưu PID. Trong các hình minh họa, entry tô xám thuộc về IntelliJ; các entry còn lại thuộc về Firefox (tiến trình đang chạy).
 
 :::::{tab-set}
+::::{tab-item sync=tlb-case1} Trường hợp 1: TLB hit
+VPN cần tìm có sẵn trong TLB (vì mới được dùng gần đây). Ta lấy luôn PPN từ TLB, ghép với offset để ra địa chỉ vật lý. Xong!
 
-::::{tab-item} Trường hợp 1: TLB Hit
-:sync: tlb-case1
+Chỉ mất [khoảng](#fig-3-locality) **1 chu kỳ** — nhanh như chớp.
 
-1. Requested VPN ở trong TLB (ví dụ, nó được truy cập gần đây), nên chúng ta lấy PPN từ TLB entry và dịch resulting physical address.
-
-Address translation chỉ truy cập TLB và gần như tức thì, [vào khoảng](#fig-3-locality) một clock cycle.
-
-:::{figure} images/tlb-case1-tlb-hit.png
-:label: fig-tlb-case1-tlb-hit-vi
-
-Trường hợp 1 là kịch bản best-case: TLB hit. Vì corresponding physical page có sẵn trong TLB, không cần memory access cho address translation.
-:::
-
-::::
-
-::::{tab-item} Trường hợp 2: TLB Miss, Page trong Memory
-:sync: tlb-case2
-
-1. Requested VPN không ở trong TLB, nên chúng ta thực hiện **page table walk** để truy cập page table của current process.
-1. Page table entry cho VPN 4 được truy cập; nó valid, nên chúng ta lấy PPN từ page table entry và dịch resulting physical address.
-1. Trước khi chuyển sang bước data access, cập nhật TLB. Page table entry cho VPN 4 được chèn vào TLB (thay thế một entry cũ hơn) và được đánh dấu với current process PID.
-
-Address translation truy cập TLB và memory và do đó mất [vào khoảng](#fig-3-locality) một trăm clock cycles.
-
-:::{figure} images/tlb-case2-tlb-miss.png
-:label: fig-tlb-case2-tlb-miss-vi
-
-Trường hợp 2 là kịch bản hơi tệ hơn: TLB miss. Tuy nhiên, vì physical page ở trong memory, page table entry là valid. Cần truy cập main memory cho address translation.
-
-:::
-
-:::{figure} images/tlb-case2-pt-walk.png
-:label: fig-tlb-case2-pt-walk-vi
-
-Trường hợp 2: Trước khi chuyển sang bước data access, cập nhật TLB với translation gần đây nhất (cái này).
-:::
-
-::::
-
-::::{tab-item} Trường hợp 3: Page Fault
-:sync: tlb-case3
-
-1. Requested VPN không ở trong TLB, nên chúng ta thực hiện **page table walk** để truy cập page table của current process.
-1. Page table entry cho VPN 4 được truy cập; nó **không valid**. Kích hoạt một **page fault exception**.
-1. OS can thiệp và yêu cầu page từ disk. Nó cũng thực hiện context switch đến process khác trong khi process này chờ.
-1. Page được tải từ disk vào physical page trong memory. Page table entry cho VPN 4 được cập nhật với PPN của physical page mới được cập nhật, và đánh dấu entry valid.
-1. Page table entry cho VPN 4 được truy cập; nó valid, nên chúng ta lấy PPN từ page table entry và dịch resulting physical address.
-1. Trước khi chuyển sang bước data access, cập nhật TLB. Page table entry cho VPN 4 được chèn vào TLB (thay thế một entry cũ hơn) và được đánh dấu với current process PID.[^detail]
-
-[^detail]: Hãy tưởng tượng rằng trong context switch, process khác không cập nhật bất kỳ pages nào trong TLB. Điều này không chắc xảy ra, nhưng kịch bản toy của chúng ta được tạo ra để đơn giản.
-
-
-Address translation truy cập TLB, memory, và disk và do đó mất [vào khoảng](#fig-3-locality) một ngàn clock cycles.
-
-
-:::{figure} images/tlb-case3-page-fault.png
-:label: fig-tlb-case3-page-fault-vi
-
-Trường hợp 3 là kịch bản worst-case: Page fault. Physical page không ở trong memory, page table walk không yield page table entry valid, và cần disk access cho address translation.
-
-:::
-
-:::{figure} images/tlb-case3-update.png
-:label: fig-tlb-case3-update-vi
-
-Trường hợp 3: Khi disk được copy vào từ memory, corresponding page table entry sẽ được cập nhật với translation. Trước khi chuyển sang bước data access, cập nhật TLB với translation gần đây nhất (cái này).
+:::{figure #fig-tlb-case1-tlb-hit-vi} images/tlb-case1-tlb-hit.png
+Trường hợp lý tưởng: TLB hit. Có sẵn ánh xạ trong TLB nên không cần truy cập memory.
 :::
 ::::
 
+::::{tab-item sync=tlb-case2} Trường hợp 2: TLB miss, page có trong memory
+VPN không có trong TLB. Phải làm **page table walk** — đi vào memory đọc page table.
+
+May mắn là page table entry hợp lệ (page đang ở trong memory). Ta lấy PPN từ đó, xây dựng địa chỉ vật lý.
+
+Trước khi lấy dữ liệu, nhớ cập nhật TLB: ghi entry mới (VPN 4 → PPN), gắn PID của tiến trình hiện tại, và loại bỏ một entry cũ nếu cần.
+
+Mất [khoảng](#fig-3-locality) **100 chu kỳ** — chậm hơn nhiều, nhưng chấp nhận được.
+
+:::{figure #fig-tlb-case2-tlb-miss-vi} images/tlb-case2-tlb-miss.png
+TLB miss nhưng page có trong memory. Phải truy cập memory để đọc page table.
+:::
+
+:::{figure #fig-tlb-case2-pt-walk-vi} images/tlb-case2-pt-walk.png
+Sau khi tìm được ánh xạ, cập nhật TLB để lần sau khỏi phải đi vào memory nữa.
+:::
+::::
+
+::::{tab-item sync=tlb-case3} Trường hợp 3: Page fault
+VPN không có trong TLB. Làm page table walk — nhưng page table entry **không hợp lệ**: page chưa có trong memory mà còn nằm trên disk!
+
+Kích hoạt **page fault exception**. OS nhảy vào xử lý: yêu cầu tải page từ disk, đồng thời chuyển sang chạy tiến trình khác để CPU đỡ phí thời gian chờ.
+
+Sau khi page được tải xong (có thể mất hàng triệu chu kỳ), OS cập nhật page table entry với PPN mới và đánh dấu hợp lệ. Tiến trình được đánh thức lại, lấy PPN từ page table, xây dựng địa chỉ vật lý.
+
+Nhớ cập nhật TLB trước khi lấy dữ liệu.[^detail]
+
+[^detail]: Ta giả sử tiến trình khác không làm thay đổi các entry liên quan trong TLB. Thực tế phức tạp hơn, nhưng đây là ví dụ đơn giản.
+
+Mất [khoảng](#fig-3-locality) **1 triệu chu kỳ** — cực kỳ chậm, nên cần tránh bằng mọi giá.
+
+:::{figure #fig-tlb-case3-page-fault-vi} images/tlb-case3-page-fault.png
+Trường hợp tệ nhất: Page fault. Page chưa có trong memory, phải chờ tải từ disk.
+:::
+
+:::{figure #fig-tlb-case3-update-vi} images/tlb-case3-update.png
+Sau khi page được tải vào memory, cập nhật page table rồi cập nhật TLB.
+:::
+::::
 :::::
 
-:::{table} Ba trường hợp address translation.
-:label: tab-address-translation-vm-vi
-
-| Trường hợp | Hiệu năng | TLB | Page Table (trong Memory) | Disk |
-| :-- | :--- | :--- | :--- | :--- |
-| 1 | Tốt nhất (~1 cycle, TLB) | Hit ✅ | Không truy cập | Không truy cập |
-| 2 | Tệ hơn (~100 cycles, memory) | Miss ❌ | Hit (Page Table Entry Valid) ✅ | Không truy cập |
-| 3 | Tệ nhất (~1000 cycles, disk) | Miss ❌ | Miss (Page Fault) ❌ | Truy cập ✅ |
-
+:::{table #tab-address-translation-vm-vi} Tóm tắt ba trường hợp dịch địa chỉ.
+| Trường hợp | Thời gian                    | TLB    | Page Table     | Disk          |
+| :--------- | :--------------------------- | :----- | :------------- | :------------ |
+| 1          | \~1 chu kỳ (nhanh nhất)      | Hit ✅  | Không cần      | Không cần     |
+| 2          | \~100 chu kỳ                 | Miss ❌ | Entry hợp lệ ✅ | Không cần     |
+| 3          | \~1 triệu chu kỳ (chậm nhất) | Miss ❌ | Page fault ❌   | Phải truy cập |
 :::
 
-:::{hint} Kiểm tra Nhanh
-
-**Đúng hay Sai**: Khi TLB "hit", data chắc chắn ở trong main memory.
-
+:::{hint} Kiểm tra nhanh
+**Đúng hay Sai**: Nếu TLB hit thì dữ liệu chắc chắn có trong main memory.
 :::
 
-:::{note} Hiện Đáp Án
-:class: dropdown
-
-**Đúng**. Nhớ: TLB cache các page table entries gần đây. Nếu entry valid trong TLB, nó **cũng phải** valid trong page table, và data do đó phải ở trong memory.
-
+:::{note .dropdown} Đáp án
+**Đúng**. TLB chỉ lưu các ánh xạ từ page table — và chỉ những entry hợp lệ (page đang trong memory) mới được đưa vào TLB. Nên nếu TLB hit, page chắc chắn đang ở trong memory.
 :::
 
-Cuối cùng, hãy kết hợp tất cả lại bằng cách bao gồm memory caches để tăng tốc data access. Bắt đầu thôi!
+Giờ ta sẽ ghép nối tất cả lại — bao gồm cả memory cache để tăng tốc bước lấy dữ liệu. Tiếp tục nào!

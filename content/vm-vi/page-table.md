@@ -1,238 +1,192 @@
 ---
-title: "Thiết Kế Page Table"
+title: Thiết kế Page Table
 ---
 
 (sec-page-table-vi)=
-## Mục Tiêu Học Tập
+## Mục tiêu học tập
 
-* Mô tả thiết kế hệ thống virtual memory: placement policy, replacement policy, và write policy.
-* Mô tả cách virtual memory triển khai protection.
-* Mô tả các status bits được theo dõi cho page table entries.
+- Mô tả thiết kế hệ thống virtual memory: placement policy, replacement policy, và write policy.
+- Mô tả cách virtual memory thực hiện bảo vệ (protection).
+- Mô tả các status bit trong page table entry.
 
-::::{note} 🎥 Video Bài Giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/Rc73MpGzZuM
-:width: 100%
-:title: "[CS61C FA20] Lecture 29.5 - Virtual Memory I: Page Faults"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 29.5 - Virtual Memory I: Page Faults\""} https://www.youtube.com/embed/Rc73MpGzZuM
 :::
-
 ::::
 
-## Thiết Kế Hệ Thống Virtual Memory
+## Thiết kế hệ thống Virtual Memory
 
-Nhớ lại rằng khi chúng ta giới thiệu caches trong [phần trước](#sec-cache-terminology), chúng ta đã thảo luận rộng rãi về các design tradeoffs. Physical memory chỉ là một tầng khác của memory hierarchy—nơi bây giờ, memory là "cache" cho disk. Do đó chúng ta xem lại các câu hỏi thiết kế bên dưới, bây giờ cho hệ thống virtual memory:
+Nhớ lại khi giới thiệu cache ở [phần trước](#sec-cache-terminology), ta đã thảo luận nhiều về các trade-off trong thiết kế. Bộ nhớ vật lý chỉ là một tầng khác của memory hierarchy — ở đây, memory đóng vai trò "cache" cho disk. Vì vậy ta xem lại các câu hỏi thiết kế, giờ áp dụng cho hệ thống virtual memory:
 
 (sec-vm-design-policy-vi)=
-:::{note} Virtual Memory design policies
+:::{note} Các chính sách thiết kế Virtual Memory
+Cập nhật các [câu hỏi thiết kế cache](#sec-cache-design-policy) với thuật ngữ virtual memory:
 
-Chúng ta cập nhật các [câu hỏi thiết kế cache](#sec-cache-design-policy) bên dưới với thuật ngữ cho virtual memory.
-
-1. **Placement policy**: Một {del}`block` _page_ có thể được đặt ở đâu trong {del}`the cache` _memory_? {del}`Cache entry` _Physical page number_ nào có thể được liên kết với {del}`block` _page_ này?
-1. **Identification**: Một {del}`block` _page_ được tìm thấy như thế nào nếu nó ở trong {del}`the cache` _memory_? {del}`Identification is closely tied with placement policy.`
-1. **Replacement policy**: {del}`Block` _Page_ nào nên được thay thế khi {del}`miss` _page fault_?
-1. **Write policy**: Điều gì xảy ra khi ghi?
+1. **Placement policy**: Một _page_ có thể được đặt ở đâu trong _memory_? _Physical page number_ nào có thể được gán cho page này?
+2. **Identification**: Làm sao tìm một _page_ nếu nó đang trong _memory_?
+3. **Replacement policy**: _Page_ nào nên bị thay thế khi có _page fault_?
+4. **Write policy**: Điều gì xảy ra khi ghi?
 :::
 
-:::{warning} Giảm thiểu page faults
+:::{warning} Giảm thiểu page fault
+Ta có thể tính "miss rate" cho virtual memory: tỷ lệ page fault trên mỗi lần truy cập bộ nhớ. Chi phí đắt nhất của page fault là thời gian: thời gian truy cập disk.
 
-Chúng ta có thể tính "miss rate" cho virtual memory: tỷ lệ page faults trên mỗi memory access. Chi phí đắt nhất của page fault là thời gian: chi phí của một lần disk access.
-
-Mục tiêu tổng thể của thiết kế virtual memory là giảm thiểu page faults.
-
+Mục tiêu của thiết kế virtual memory là **giảm thiểu page fault**.
 :::
 
-:::{tip} Hãy Tự Thử
+:::{tip} Hãy tự thử
+Ôn lại các trade-off thiết kế cache:
 
-Ôn lại các design tradeoffs cho caches:
+- [Associativity](#sec-cache-associativity) (placement policy)
+- [Replacement policy](#tab-cache-replacement)
+- [Write policy](#tab-cache-write)
 
-* [Associativity](#sec-cache-associativity) (placement policy)
-* [Replacement policy](#tab-cache-replacement)
-* [Write policy](#tab-cache-write)
-
-Sau đó, mở rộng các giải thích bên dưới.
-
+Sau đó xem các giải thích bên dưới.
 :::
 
-:::{note} Page Placement Policy
-:class: dropdown
-Hầu hết các hệ thống virtual memory chọn giảm thiểu chi phí này và do đó cho phép pages được đặt _bất kỳ đâu_ trong main memory.
+:::{note .dropdown} Page Placement Policy
+Hầu hết các hệ thống virtual memory chọn giảm thiểu chi phí page fault bằng cách cho phép page được đặt _bất kỳ đâu_ trong main memory.
 
-Sử dụng thuật ngữ của [cache associativity](#sec-cache-associativity), chiến lược page placement này là fully associative. Chi phí của policy này là tối thiểu so với chi phí của page fault vì (1) disk access chiếm ưu thế trong penalty thời gian, và (2) placement algorithm được xác định trong software, không phải hardware (xem ["memory manager"](#sec-memory-manager-vi)).
-
+Dùng thuật ngữ [cache associativity](#sec-cache-associativity), chiến lược này là fully associative. Chi phí của policy này không đáng kể so với chi phí page fault vì (1) thời gian truy cập disk chiếm phần lớn, và (2) thuật toán placement được thực hiện bằng software, không phải hardware (xem ["trình quản lý bộ nhớ"](#sec-memory-manager-vi)).
 :::
 
-:::{note} Page Identification
-:class: dropdown
-
-Vị trí của page được xác định bằng cách truy cập page table để lấy physical page number. Xem hai trường hợp được thảo luận trong phần này.
+:::{note .dropdown} Page Identification
+Vị trí của page được xác định bằng cách truy cập page table để lấy physical page number. Xem hai trường hợp đã thảo luận ở phần trước.
 :::
 
-:::{note} Page Replacement Policy
-:class: dropdown
-Hầu như tất cả các hệ thống virtual memory cố gắng thay thế page **least recently used (LRU)**[^lru] để tối đa hóa temporal locality. Như đã đề cập trước đó, hướng dẫn tổng thể là giảm thiểu page faults. So với chi phí của page fault, chi phí của software và hardware để duy trì dữ liệu cho các pages ít được sử dụng gần đây nhất là nhỏ.
+:::{note .dropdown} Page Replacement Policy
+Hầu như tất cả hệ thống virtual memory đều cố thay thế page **ít được sử dụng gần đây nhất** (least recently used - LRU)[^lru] để tận dụng temporal locality. Mục tiêu là giảm thiểu page fault. So với chi phí page fault, chi phí phần cứng và phần mềm để theo dõi các page ít được dùng là rất nhỏ.
 
-[^lru]: Chính xác hơn, từ _Computer Architecture_, Appendix B: "nhiều processors cung cấp một _use bit_ hoặc _reference bit_, được set logic bất cứ khi nào một page được truy cập. ... Hệ điều hành định kỳ clears các use bits và sau đó ghi lại chúng để có thể xác định pages nào đã được touched trong một khoảng thời gian. Bằng cách theo dõi theo cách này, hệ điều hành có thể chọn một page nằm trong số những pages ít được referenced gần đây nhất."
+[^lru]: Chính xác hơn, theo _Computer Architecture_, Appendix B: "nhiều bộ xử lý cung cấp _use bit_ hoặc _reference bit_, được set logic mỗi khi page được truy cập. ... Hệ điều hành định kỳ xóa các use bit rồi ghi lại để xác định page nào đã được chạm trong một khoảng thời gian. Bằng cách này, hệ điều hành có thể chọn page nằm trong số những page ít được tham chiếu gần đây nhất."
 :::
 
-:::{note} Write Policy
-:class: dropdown
-
-Write strategy cho các hệ thống virtual memory luôn là **write-back**. Chúng ta có lẽ nghe như đĩa {del}`disk` hát lại vào thời điểm này, nhưng chỉ một lần nữa cho chắc: disk accesses rất _đắt_. Write-through policies, truy cập disk trên mỗi lần ghi, là không khả thi.
-
+:::{note .dropdown} Write Policy
+Chiến lược ghi cho các hệ thống virtual memory luôn là **write-back**. Lý do vẫn như trước: truy cập disk rất _đắt_. Write-through policy (ghi disk mỗi lần ghi) là không khả thi.
 :::
 
-## Chi Tiết Page Table
+## Chi tiết Page Table
 
-Trong phần này, chúng ta mở rộng về mô tả ngắn gọn của page table từ [phần trước](#sec-vm-address-translation-vi) về address translation:
+Ở phần này, ta mở rộng mô tả ngắn gọn về page table từ [phần trước](#sec-vm-address-translation-vi):
 
-:::{note} Page Tables, Tóm Tắt
-:label: block-page-table-brief-vi
+:::{note #block-page-table-brief-vi} Page Table - Tóm tắt
+Page table theo dõi các ánh xạ VPN-to-PPN cho một tiến trình. Mỗi tiến trình có một page table riêng.
 
-Một page table theo dõi các ánh xạ VPN-to-PPN cho một process cho trước. Có một page table cho mỗi process.
+- Mỗi entry trong page table tương ứng với một virtual page number (VPN) của tiến trình đó.
+- Nếu page đang trong memory, entry hợp lệ (valid) và chứa physical page number. Nếu không, entry có thể chứa rác, và truy cập entry này sẽ kích hoạt page fault.
 
-* Mỗi entry trong page table tương ứng với một virtual page number (VPN) cho process này.
-* Nếu một page ở trong memory, entry là valid và có physical page number tương ứng. Nếu không, nó có thể có garbage, và truy cập entry này nên kích hoạt page fault.
+Trong course này, số entry trong page table của một tiến trình bằng tổng số virtual page của tiến trình đó.[^hierarchical-pt]
 
-Trong course này, số entries trong page table của một process tương đương với tổng số virtual pages cho process.[^hierarchical-pt]
-
-[^hierarchical-pt]: Chúng ta giả định single-level page table hierarchy trong course này. Trong thực tế, multi-level (hierarchical) page tables được sử dụng để giảm kích thước page table. Đọc thêm trong [phần extra](#sec-hierarchical-page-table-vi).
+[^hierarchical-pt]: Ta giả định page table một cấp (single-level) trong course này. Thực tế, multi-level (hierarchical) page table được dùng để giảm kích thước page table. Đọc thêm ở [phần mở rộng](#sec-hierarchical-page-table-vi).
 :::
 
-Xem xét layout page table trong @fig-page-table. Page table thực sự là "một mảng khổng lồ" với **một entry cho mỗi virtual page number**. Một entry **valid** có nghĩa là page ở trong memory, và mỗi entry valid có physical page number có thể được sử dụng để xây dựng physical address khi memory access. Mỗi entry cũng có status bits, chúng ta thảo luận bên dưới.
+Xem layout page table trong @fig-page-table. Page table thực chất là "một mảng khổng lồ" với **một entry cho mỗi virtual page number**. Entry **hợp lệ** (valid) nghĩa là page đang trong memory, và mỗi entry hợp lệ chứa physical page number để xây dựng địa chỉ vật lý. Mỗi entry cũng có các status bit, ta sẽ thảo luận bên dưới.
 
-:::{figure} images/page-table.png
-:label: fig-page-table-vi
-:width: 65%
-Mỗi process có một page table.
+:::{figure #fig-page-table-vi width="65%"} images/page-table.png
+Mỗi tiến trình có một page table.
 :::
 
 :::{warning} Kích thước Page Table
-
-Trong course này, số entries trong page table của một process tương đương với tổng số virtual pages cho process.
-
+Trong course này, số entry trong page table của một tiến trình bằng tổng số virtual page của tiến trình đó.
 :::
 
-:::{hint} Kiểm tra Nhanh
-
-**Đúng hay Sai?** Một page table là một loại cache.
-
+:::{hint} Kiểm tra nhanh
+**Đúng hay Sai?** Page table là một loại cache.
 :::
 
-:::{note} Hiện Đáp Án
-:class: dropdown
+:::{note .dropdown} Đáp án
+**Sai**. Page table là bảng tra cứu (lookup table), **không phải** cache.
 
-**Sai**. Một page table là một lookup table, **không phải** cache.
+Nhớ lại từ [phần trước](#sec-memory-hierarchy): cache chứa **bản sao của một subset dữ liệu** từ tầng thấp hơn của memory hierarchy. Page table không thỏa mãn định nghĩa này vì:
 
-Nhớ lại từ [phần trước](#sec-memory-hierarchy) rằng caches chứa **bản sao của một subset của data** từ một tầng thấp hơn của memory hierarchy. Page table không thỏa mãn định nghĩa này vì nhiều lý do.
-
-* Một entry trong page table chứa một **address** translation; nó **không** chứa (program) data.
-* Có một entry trong page table cho mỗi virtual page number. Page table là tập hợp các translations có thể; nó không phải là strict subset.
-
+- Entry trong page table chứa **ánh xạ địa chỉ**; nó **không** chứa dữ liệu chương trình.
+- Có một entry cho mỗi virtual page number. Page table là tập hợp đầy đủ các ánh xạ có thể, không phải một subset.
 :::
 
-:::{hint} Kiểm tra Nhanh
-
-Giả sử một process có address space 32-bit. Nếu pages có kích thước 16 KiB, và page table entries là 4 B (tức là, để lưu physical page number và status bits):
+:::{hint} Kiểm tra nhanh
+Giả sử tiến trình có không gian địa chỉ 32-bit. Nếu page có kích thước 16 KiB, và mỗi page table entry là 4 B (để lưu physical page number và status bit):
 
 1. Tổng kích thước của page table là bao nhiêu?
-1. Nếu L1 cache là 128 KiB, page table có vừa trong cache không?
-
+2. Nếu L1 cache là 128 KiB, page table có vừa trong cache không?
 :::
 
-:::{note} Hiện Đáp Án
-:class: dropdown
+:::{note .dropdown} Đáp án
+1. Nếu page có kích thước 16 KiB = $2^{4} \times 2^{10}\$ B, thì virtual page number và page offset chiếm 18 bit trên và 14 bit dưới của địa chỉ ảo.
 
-1. Nếu pages có kích thước 16 KiB = $2^{4}2^{10}$ B, thì virtual page number và page offset chiếm 18 bits trên và 14 bits dưới, tương ứng, của virtual address.
+   Giả định trong course này: có một page table entry cho mỗi virtual page number. Tổng kích thước page table là $2^{18} \times 4$ B = $2^{20}\$ B = 1 MiB.
 
-    Giả định trong course này là có một page table entry cho mỗi virtual page number. Tổng kích thước page table sau đó là $2^{18} \cdot 4 B$ = $2^{20}$ B = 1 MiB.
-
-1. Page table quá lớn, nên nó không thể vừa trong cache. Page table phải được lưu trong memory!
+2. Page table quá lớn, không vừa trong cache. Page table phải được lưu trong memory!
 :::
 
-:::{warning} Kích thước Page Table, Trong Thực Tế
+:::{warning} Kích thước Page Table trong thực tế
+Kích thước page table có thể khá tốn kém. Trong ví dụ trên, page table 1 MiB sẽ chiếm 64 page (mỗi page 16 KiB) — ngay cả khi tiến trình mới bắt đầu và chưa tải page dữ liệu nào!
 
-Kích thước của page table có thể khá tốn kém. Trong ví dụ trước, page table 1 MiB sẽ chiếm 64 pages kích thước 16 KiB—ngay cả khi process chỉ mới bắt đầu và không có data pages nào được tải!
-
-Trong thực tế, **multi-level (hierarchical) page tables** được sử dụng để giảm kích thước page table. Đọc thêm trong [phần extra](#sec-hierarchical-page-table-vi).
+Thực tế, **multi-level (hierarchical) page table** được dùng để giảm kích thước. Đọc thêm ở [phần mở rộng](#sec-hierarchical-page-table-vi).
 :::
 
-## Triển Khai Protection với Virtual Memory
+## Bảo vệ bằng Virtual Memory
 
-Mỗi running process có một page table dành riêng. Trong @fig-page-table-process-share, có ba processes đang chạy (hoặc đang chạy trên processor, hoặc đang chờ được chạy và hoàn thành). Mỗi process có một page table riêng, và mỗi page table entry valid ánh xạ một virtual page từ process đến một physical page trong memory.
+Mỗi tiến trình đang chạy có page table riêng. Trong @fig-page-table-process-share, có ba tiến trình đang chạy (hoặc đang chạy trên processor, hoặc đang chờ được chạy). Mỗi tiến trình có page table riêng, và mỗi entry hợp lệ ánh xạ virtual page của tiến trình đến physical page trong memory.
 
-:::{figure} images/page-table-process-share.png
-:label: fig-page-table-process-share-vi
-:width: 100%
-
-Ba processes mỗi cái có một page table, nơi các entries valid trong page table ánh xạ đến các pages khác nhau trong physical memory. Processes có thể chia sẻ physical pages sử dụng cơ chế [write protection](#sec-vm-write-protection-vi).
+:::{figure #fig-page-table-process-share-vi width="100%"} images/page-table-process-share.png
+Ba tiến trình, mỗi cái có một page table. Các entry hợp lệ ánh xạ đến các page khác nhau trong bộ nhớ vật lý. Các tiến trình có thể chia sẻ physical page qua cơ chế [write protection](#sec-vm-write-protection-vi).
 :::
 
-Nhớ rằng một động lực chính cho virtual memory là cho phép chia sẻ **an toàn** một main memory duy nhất bởi nhiều processes. Chúng ta highlight các cơ chế chính của memory protection:[^wiki]
+Nhớ rằng một động lực chính của virtual memory là cho phép nhiều tiến trình chia sẻ **an toàn** một main memory duy nhất. Dưới đây là các cơ chế bảo vệ bộ nhớ chính:[^wiki]
 
-1. Flexible placement policy của các hệ thống virtual memory có nghĩa là các physical pages được cấp phát cho một process không cần phải được cấp phát theo thứ tự trên memory. Ánh xạ được xác định có chủ đích bởi "memory manager" (tức là, [OS](#sec-memory-manager-vi)), tổ chức page tables sao cho tất cả virtual pages _không_ nên được chia sẻ giữa các processes được ánh xạ đến các physical pages rời nhau.
-1. Chúng ta cũng thấy trong @fig-page-table-process-share rằng một số processes có thể chia sẻ physical pages. [Write protection bit](#sec-vm-write-protection-vi) (write access bit) trong page table entries có thể cho phép chia sẻ thông tin hạn chế giữa hai processes.
-1. Các phần của physical memory có thể được đánh dấu là _protected_ address space, chỉ có thể truy cập bởi supervisor mode của [OS](#sec-memory-manager-vi). Page tables được đặt trong protected address space này để đảm bảo user processes không thể modify bất kỳ page tables nào (bao gồm cả của chính nó).
+1. Chính sách placement linh hoạt của virtual memory nghĩa là các physical page được cấp cho một tiến trình không cần phải liền kề. Ánh xạ được xác định có chủ đích bởi "trình quản lý bộ nhớ" (tức [OS](#sec-memory-manager-vi)), tổ chức page table sao cho các virtual page _không_ nên được chia sẻ giữa các tiến trình được ánh xạ đến các physical page rời nhau.
+2. Ta cũng thấy trong @fig-page-table-process-share rằng một số tiến trình có thể chia sẻ physical page. [Write protection bit](#sec-vm-write-protection-vi) trong page table entry cho phép chia sẻ thông tin có kiểm soát giữa hai tiến trình.
+3. Một số phần của bộ nhớ vật lý được đánh dấu là _protected_ (vùng bảo vệ), chỉ có thể truy cập bởi supervisor mode của [OS](#sec-memory-manager-vi). Page table được đặt trong vùng này để đảm bảo tiến trình người dùng không thể sửa đổi bất kỳ page table nào (kể cả của chính nó).
 
 [^wiki]: Đọc thêm về memory protection trên [Wikipedia](https://en.wikipedia.org/wiki/Memory_protection).
 
-:::{warning} Có một page table cho mỗi process
-:label: block-ptbr-vi
+:::{warning #block-ptbr-vi} Mỗi tiến trình có một page table
+Nhiều page table có thể được lưu trong memory (trong vùng protected), nhưng chỉ một tiến trình có thể chạy trên một core tại một thời điểm. Để xác định page table hiện tại, CPU có một thanh ghi đặc biệt gọi là **page table base register**[^rv-sptbr-satp] lưu địa chỉ vật lý bắt đầu của page table của tiến trình hiện tại.
 
-Nhiều page tables có thể được lưu trong memory (trong protected address space), nhưng chỉ một process có thể chạy trên một core tại bất kỳ thời điểm nào. Để xác định page table hiện tại, CPU có một register đặc biệt gọi là **page table base register**[^rv-sptbr-satp] lưu starting physical address của page table của current process.
-
-[^rv-sptbr-satp]: Trong các phiên bản trước của RISC-V, page table base register được gọi là SPTBR ("S" cho "Supervisor"). V1.10 cập nhật tên thành SATP (Supervisor Address Translation and Protection). Xem [Volume II: RISC-V Privileged ISA Specification](https://docs.riscv.org/reference/isa/priv/priv-preface.html).
-
+[^rv-sptbr-satp]: Trong các phiên bản RISC-V trước, thanh ghi này gọi là SPTBR ("S" cho "Supervisor"). Phiên bản 1.10 đổi tên thành SATP (Supervisor Address Translation and Protection). Xem [Volume II: RISC-V Privileged ISA Specification](https://docs.riscv.org/reference/isa/priv/priv-preface.html).
 :::
 
-## Status Bits
+## Status Bit
 
-Page table status bits (1) triển khai các lựa chọn khác nhau trong thiết kế virtual memory, và (2) cung cấp process isolation.
+Các status bit trong page table (1) hỗ trợ các lựa chọn thiết kế virtual memory, và (2) cung cấp cô lập giữa các tiến trình.
 
 ### Valid Bit
 
-Page table entries theo dõi một **valid bit** để chỉ ra nếu page ở trong memory (DRAM) hay chỉ trên disk. Trên mỗi memory access, trước tiên kiểm tra page table entry có valid không.
+Page table entry theo dõi **valid bit** để chỉ ra page đang trong memory (DRAM) hay chỉ trên disk. Mỗi lần truy cập bộ nhớ, trước tiên kiểm tra page table entry có hợp lệ không.
 
-* Nếu valid bit được **set** (on), thì page ở trong memory. Physical page number của entry có thể được đọc và sử dụng trong address translation.
-* Nếu valid bit **không được set** (off), thì page ở trên disk. Một [page fault exception](#sec-memory-manager-vi) được kích hoạt. Sau một thời gian, page được copy từ disk vào memory. Vì page bây giờ ở trong physical memory, page table entry tương ứng (cho virtual page number của page) được cập nhật với physical page number và valid bit set.
+- Nếu valid bit được **set** (bật), page đang trong memory. Physical page number trong entry có thể được đọc và dùng để dịch địa chỉ.
+- Nếu valid bit **không được set** (tắt), page đang trên disk. Kích hoạt [page fault exception](#sec-memory-manager-vi). Sau một thời gian, page được copy từ disk vào memory. Lúc này, page table entry tương ứng được cập nhật với physical page number và valid bit được set.
 
 ### Dirty Bit
 
-Các hệ thống Virtual triển khai write-back policy, và hầu hết làm như vậy bằng cách theo dõi dirty bit. Khi một page được thay thế, kiểm tra dirty bit trong page table entry của nó.
+Các hệ thống virtual memory dùng write-back policy, và hầu hết theo dõi dirty bit. Khi một page bị thay thế, kiểm tra dirty bit trong page table entry của nó.
 
-* Nếu dirty bit được **set**, ghi outgoing page back ra disk.
-* Nếu dirty bit **không được set**, không thực hiện disk write.
+- Nếu dirty bit được **set**, ghi page ra disk trước khi thay thế.
+- Nếu dirty bit **không được set**, không cần ghi disk.
 
-Trong một hệ thống [demand paging](#sec-demand-paging-vi), page tables mới được tạo có tất cả valid bits unset (off).
+Trong hệ thống [demand paging](#sec-demand-paging-vi), page table mới được tạo có tất cả valid bit đều tắt (off).
 
 (sec-vm-write-protection-vi)=
 ### Write Protection Bit
 
-Address translation là một tính năng cho phép nhiều chương trình dễ dàng chia sẻ memory, ví dụ, nếu chúng có cùng `<stdlib.h>` library code. Để làm vậy, chỉ hai processes đến cùng physical page bằng cách set entry tương ứng trong mỗi page table.
+Dịch địa chỉ cho phép nhiều chương trình dễ dàng chia sẻ memory, ví dụ: nếu chúng có cùng `<stdlib.h>` library code. Để làm vậy, chỉ cần trỏ hai tiến trình đến cùng physical page bằng cách set entry tương ứng trong mỗi page table.
 
-Một ví dụ được hiển thị trong @fig-page-table-process-share. Entry đầu tiên trong orange page table và entry cuối trong green page table chia sẻ entries. Theo cách này, hai processes có thể có virtual page numbers khác nhau cho cùng physical page trong memory.
+Ví dụ được thấy trong @fig-page-table-process-share. Entry đầu tiên trong page table màu cam và entry cuối trong page table màu xanh cùng trỏ đến một physical page. Như vậy, hai tiến trình có thể có virtual page number khác nhau cho cùng một physical page.
 
-**Write protection bit**, còn được gọi là **write access bit**, có thể bảo vệ một page khỏi bị ghi. Điều này cho phép processes chia sẻ thông tin một cách hạn chế. Từ P&H 5.7: "Để cho phép process khác, ví dụ, P1, đọc một page thuộc sở hữu của process P2, P2 sẽ yêu cầu OS tạo một page table entry cho một virtual page trong address space của P1 trỏ đến cùng physical page mà P2 muốn chia sẻ. OS có thể sử dụng write protection bit để ngăn P1 ghi dữ liệu, nếu đó là mong muốn của P2." Các ứng dụng write-protection phổ biến là library code, system data, v.v.
+**Write protection bit** (hay **write access bit**) có thể bảo vệ page khỏi bị ghi. Điều này cho phép các tiến trình chia sẻ thông tin có kiểm soát. Theo P\&H 5.7: "Để cho phép tiến trình khác, ví dụ P1, đọc một page thuộc sở hữu của tiến trình P2, P2 sẽ yêu cầu OS tạo một page table entry cho một virtual page trong không gian địa chỉ của P1 trỏ đến cùng physical page mà P2 muốn chia sẻ. OS có thể dùng write protection bit để ngăn P1 ghi dữ liệu, nếu P2 muốn vậy." Các ứng dụng phổ biến của write protection là library code, dữ liệu hệ thống, v.v.
 
-Nếu một process vi phạm write protection policy bằng cách cố ghi vào protected page, một OS exception được kích hoạt. Đọc thêm về "memory manager" trong [phần này](#sec-memory-manager-vi).
+Nếu một tiến trình vi phạm write protection bằng cách cố ghi vào page được bảo vệ, OS exception được kích hoạt. Đọc thêm về "trình quản lý bộ nhớ" ở [phần này](#sec-memory-manager-vi).
 
 (sec-hierarchical-page-table-vi)=
-## Hierarchical Page Tables
+## Hierarchical Page Table
 
-:::{warning} Nội dung này không được kiểm tra
+:::{warning} Nội dung này không nằm trong phạm vi kiểm tra
+Xem video bài giảng bên dưới. Xem CS 152 và CS 162 để biết chi tiết, hoặc [Cornell CS4410 Summer 2017 lecture notes](https://www.cs.cornell.edu/courses/cs4410/2017su/):
 
-Xem video bài giảng bên dưới. Xem CS 152 và CS 162 để biết thêm chi tiết, hoặc các [Cornell CS4410 Summer 2017 lecture notes](https://www.cs.cornell.edu/courses/cs4410/2017su/):
-
-* [Hierarchical page tables](https://www.cs.cornell.edu/courses/cs4410/2017su/lectures/lec11-pagetable.html), nơi chúng ta phân trang page table
-* [Inverted page tables](https://www.cs.cornell.edu/courses/cs4410/2017su/lectures/lec12-ipt.html). Tên hơi không chính xác, nhưng mỗi entry tương ứng với một physical page location (và do đó kích thước của inverted page table là tổng số physical pages có thể trong memory). Hash virtual page number và process ID để xác định tập hợp physical pages có thể.
+- [Hierarchical page table](https://www.cs.cornell.edu/courses/cs4410/2017su/lectures/lec11-pagetable.html): phân trang page table
+- [Inverted page table](https://www.cs.cornell.edu/courses/cs4410/2017su/lectures/lec12-ipt.html): mỗi entry tương ứng với một physical page (nên kích thước inverted page table bằng tổng số physical page trong memory). Hash virtual page number và process ID để xác định tập physical page có thể.
 :::
 
-::::{note} 🎥 Video Bài Giảng
-:class: dropdown
-
-:::{iframe} https://www.youtube.com/embed/GProRp1gjj0
-:width: 100%
-:title: "[CS61C FA20] Lecture 30.1 - Virtual Memory II: Hierarchical Page Tables"
+::::{note .dropdown} 🎥 Video bài giảng
+:::{iframe width="100%" title="\"[CS61C FA20] Lecture 30.1 - Virtual Memory II: Hierarchical Page Tables\""} https://www.youtube.com/embed/GProRp1gjj0
 :::
-
 ::::
